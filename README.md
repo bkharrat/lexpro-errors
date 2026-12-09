@@ -7,7 +7,7 @@ In December 2026, Lexifina encoded all federal law in force (the Constitution, t
 This project turns that data into something anyone can explore. It has two views:
 
 - **Where the faults are.** Titles and bodies of law ranked by the faults found in them, filterable by family, shown as a shelf of bound volumes above a table you can open to read each title's faults.
-- **The web.** A 3D map you can spin, drag and zoom. Titles are joined where a fault in one names a provision in another. Open a title to see its sections, and click any section to read its faults, with the quoted words, how each was found, and a link to the official text.
+- **The web.** A 3D map you can spin, drag and zoom. Titles are joined by the citations between them. Open a title to see all its sections on a sphere in reading order, with citations drawn between them, colored by faults or by what each section mainly does. Click a section to read what it requires, forbids, allows or defines (Lexifina's reading of its rules), its faults, and what it cites.
 - **About the data.** The source, what each kind of evidence means, and what is missing.
 
 ## Status
@@ -31,10 +31,17 @@ bash scripts/fetch-data.sh      # downloads Lexifina's results, pinned to one co
 python3 scripts/build_data.py   # writes site-data/, checking every count
 ```
 
+To rebuild the web data (structure, citations, rules), which reads lean-us-law's Lean files:
+
+```
+bash scripts/fetch-layers.sh    # ~1.1 GB, every file checked against its git hash
+LEAN_US_LAW=../ext/raw python3 scripts/build_web.py
+```
+
 ## Next steps
 
 1. Rank the laws that introduced faults, once that tracing is available under an open licence.
-2. Add the full web of working cross-references from the official U.S. Code and CFR XML.
+2. Add section headings and CFR part names to the web.
 3. Add a way for readers to report a finding they think is wrong.
 4. Host it on GitHub Pages.
 

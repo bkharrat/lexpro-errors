@@ -1,0 +1,25 @@
+{
+ "references": 1277958,
+ "references_codes_exact": 1215935,
+ "references_codes_section": 15234,
+ "rules": 2361201,
+ "rules_codes": 2175330,
+ "rules_on_map": 2361196,
+ "rules_by_kind": {
+  "duty": 919103,
+  "prohibition": 133091,
+  "penalty": 11122,
+  "right": 39403,
+  "permission": 155544,
+  "power": 149379,
+  "exemption": 77642,
+  "definition": 274238,
+  "establishment": 8999,
+  "appropriation": 9298,
+  "procedure": 99915,
+  "effect": 393767,
+  "purpose": 46231,
+  "other": 43469
+ },
+ "sections": 315874
+}
