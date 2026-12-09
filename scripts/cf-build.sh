@@ -5,5 +5,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf dist && mkdir dist
-cp -R index.html _headers js fonts site-data dist/
+cp -R index.html 404.html _headers js fonts site-data dist/
 echo "dist: $(find dist -type f | wc -l) files, $(du -sh dist | cut -f1)"
