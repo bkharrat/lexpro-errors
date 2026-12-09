@@ -29,6 +29,17 @@ REF = os.path.join(ROOT, "scripts", "ref")
 def fail(msg):
     sys.exit("build_data: " + msg)
 
+# The page links out only to these hosts (js/app.js keeps the same list), so a bad
+# link in a future release of the data stops the build instead of reaching readers.
+LINK_HOSTS = {"www.ecfr.gov", "www.govinfo.gov", "www.federalregister.gov", "constitution.congress.gov"}
+def link_ok(u):
+    if not u:
+        return
+    from urllib.parse import urlsplit
+    p = urlsplit(u)
+    if p.scheme != "https" or p.hostname not in LINK_HOSTS or p.username or p.password or p.port:
+        fail("official_url is not an https link to a known publisher: " + u)
+
 def load_titles(name):
     out = {}
     with open(os.path.join(REF, name), encoding="utf-8") as f:
@@ -196,6 +207,7 @@ def main():
         groups.append(info)
         out = []
         for r, u, tu, tg in items:
+            link_ok(r["official_url"])
             out.append([r["id"], u, r["citation"], r["family"], r["kind"], r["basis"], r["severity"],
                         r["explanation"], r["words"], r["target_citation"], tu or "", unit_label.get(tu, "") if tu else "", tg or "",
                         r["official_url"], r["source"], r["where"], r["cause"], r["shape"],

@@ -20,17 +20,25 @@ Sources:
 
 3. About the data (`#about`): source commit, how each fault is known, the five families, what the lines mean, what is missing.
 
-The site is `index.html` plus the JSON in `site-data/` (faults) and `site-data/web/` (structure, citations, rules, pairs of titles), all built from Lexifina's real data. No sample data remains. Serve the folder (`python3 -m http.server`); opening the file directly can't fetch the JSON.
+The site is `index.html` (markup and styles), `js/app.js` (all script), `fonts/` (the two typefaces, self-hosted, OFL) plus the JSON in `site-data/` (faults) and `site-data/web/` (structure, citations, rules, pairs of titles), all built from Lexifina's real data. No sample data remains. Serve the folder (`python3 -m http.server`); opening the file directly can't fetch the JSON.
 
 ## Design decisions (keep these)
 
 The owner rejected a first version as generic. The current identity comes from law books and was built with the frontend-design and dataviz skills:
 - Rule categories (kept for any future "what it does" coloring; not drawn at the moment): obligations `#c49022` (duty, prohibition, penalty), permissions `#4e9ff0` (permission, power, right, exemption), definitions `#e0699a`, machinery neutral `#8fa396` (procedure, effect, establishment, appropriation, purpose, other). Validated on the green surface.
 - Palette: buckram green `#13241d` (graph field and shelf), spine `#24463a`, foil gold `#c49022` for U.S. Code nodes, register blue `#4e9ff0` for regulations, red `#ff5a5f` (dark) / `#d7263d` (light) for errors. Light-mode text variants: gold `#9a6f0e`, blue `#1d6fd0`. This three-color set passed the dataviz palette validator (lightness band, chroma, CVD separation, contrast) on the green surface. Re-run the validator if you change it.
-- Type: Libre Caslon Text for headlines, citations and big numbers. Public Sans (the federal government's typeface) for everything else.
+- Type: Libre Caslon Text for headlines, citations and big numbers. Public Sans (the federal government's typeface) for everything else. Both are served from `fonts/` (latin subset; Caslon 400 and 700, Public Sans variable), not from Google.
 - Avoid: KPI tile grids, middle-dot meta strings, all-caps labels, monospace data labels, card grids, gradients used as decoration.
 - Accuracy is the top priority. Every figure must come from `site-data/`, which `scripts/build_data.py` builds and checks against Lexifina's own `results/summary.json`. Never hand-type a count into the page.
 - Respect prefers-reduced-motion, keyboard focus, and phone widths (the table hides two columns under 640px; the inspector becomes a bottom sheet under 700px).
+
+## Security (keep these)
+
+The owner plans to publish the site and asked for it to be as secure as possible. See SECURITY.md.
+- `index.html` carries a content security policy in a meta tag: `default-src 'none'`, scripts, fonts and fetches from 'self' only. So: no inline `<script>`, no `onclick=` attributes, no CDN scripts or fonts, no third-party requests of any kind. Inline `style` is allowed (the page uses style attributes for bar widths).
+- All script lives in `js/app.js` inside one block, with no globals. Every value from the data goes through `esc()` before `innerHTML`; links from the data go through `safeUrl()`, which allows only https links to the four official publishers (`LINK_HOSTS`, mirrored in `build_data.py`, which fails the build on any other link).
+- Run `python3 scripts/security_check.py` after any change to the page or script. It poisons every data file with injection payloads, drives the page with the policy off, and fails if anything runs or any link leaves the allowed hosts; then it loads the real site with the policy on and fails on any violation or third-party request.
+- The claude.ai artifact holds at most 512 files; it is at 509.
 
 ## Data
 
@@ -53,7 +61,7 @@ Introducing law: Lexifina's explorer (lexifina.com/watch/us-law-errors) traces f
 ## Next steps
 
 1. Done: data pipeline and real data in the page. Note: the `cause` column is NOT the amending law; it says why a reference fails.
-2. Split the page into `index.html`, `css/` and `js/` if it grows further.
+2. Done in part: script is in `js/app.js`. Styles stay in `index.html`.
 3. Done: real citations and rules, drawn as arcs. Next: section headings (eCFR API structure JSON, U.S. Code XML) so sections have names, and CFR part names. A possible addition: draw the faulty citations between titles (links.json) as their own red arcs.
 4. Laws that broke laws: get Lexifina's permission to reuse their introducing-law tracing (or ask them to add it to the CC0 repo), or derive it ourselves from the U.S. Code's amendment notes and the CFR's source notes. Then add the leaderboard back.
 5. Add a way for readers to report a finding they think is wrong.

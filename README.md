@@ -22,7 +22,7 @@ The page loads its data from `site-data/`, so serve the folder:
 python3 -m http.server
 ```
 
-Then visit http://localhost:8000. The page has no dependencies beyond two Google Fonts.
+Then visit http://localhost:8000. The page has no dependencies and loads nothing from other hosts; its two typefaces (Libre Caslon Text and Public Sans, both under the SIL Open Font License) are in `fonts/`. See SECURITY.md for how the site is locked down and how to test it.
 
 ## Rebuild the data
 
