@@ -78,6 +78,7 @@ async function fillDetail(g){const el=$("dbody");if(!el)return;
  <ul class="flist">${pick.map(f=>`<li><span class="kind ${f.family==="logic"?"logic":""}">${esc(KIND[f.kind]||f.kind)}. ${esc(BASIS[f.basis][0])}</span><span class="cite">${esc(f.citation)}</span>${hd(f.name)?` <span class="fhn">(${rich(hd(f.name))})</span>`:""}: ${esc(f.explanation)}${safeUrl(f.official_url)?` <a href="${esc(f.official_url)}">Official text</a>`:""}</li>`).join("")}</ul>
  <button class="go" data-web="${esc(g.id)}">Show its citations</button>`}
 function toggle(id,fromShelf){openG=openG===id?null:id;drawShelf();drawLedger();const d=$("detail");if(openG&&d){const c=document.querySelector(`.cell[data-g="${CSS.escape(id)}"]`);(fromShelf?c:d).scrollIntoView({block:fromShelf?"start":"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}}
+document.querySelector(".exl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const li=b.closest("li");pendingSec={u:li.dataset.map||li.dataset.unit,g:li.dataset.g};location.hash="web"});
 $("fams").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;famSel=b.dataset.f;drawFams();drawShelf();drawLedger()});
 $("shelf").addEventListener("click",e=>{const b=e.target.closest(".book");if(b)toggle(b.dataset.g,true)});
 $("lb").addEventListener("click",e=>{const w=e.target.closest("[data-web]");if(w){pendingG=w.dataset.web;location.hash="web";return}if(e.target.closest("a"))return;if(e.target.closest(".dx")){const id=openG;toggle(id);const c=document.querySelector(`.cell[data-g="${CSS.escape(id)}"]`);if(c)c.focus();return}const r=e.target.closest(".cell");if(r)toggle(r.dataset.g)});
@@ -104,7 +105,7 @@ const inText=g=>isCode(g)?g.short:g.corpus==="const"?"the Constitution":g.corpus
 const count=(n,c)=>`${fmt(n)} ${n===1?UNIT[c][0]:UNIT[c][1]}`;
 const pct=v=>v>=1?"all":v>0.99?"more than 99%":v<0.01?"less than 1%":Math.round(v*100)+"%";
 const still=matchMedia("(prefers-reduced-motion: reduce)");
-let WG=null,WGBY={},WL=[],TOT=null,pendingG=null,webReady=false;
+let WG=null,WGBY={},WL=[],TOT=null,pendingG=null,pendingSec=null,webReady=false;
 const PAIRS={};
 async function pairsOf(g){const k=WGBY[g]?.pairs;if(k==null)return{};if(!PAIRS[k])PAIRS[k]=getJSON(`site-data/web/pairs/${k}.json`).catch(()=>{delete PAIRS[k];return{}});return(await PAIRS[k])[g]||{}}
 async function loadWeb(){if(WG)return;const[a,b]=await Promise.all([getJSON("site-data/web/groups.json"),getJSON("site-data/web/glinks.json")]);
@@ -300,7 +301,8 @@ async function search(){const raw=$("wq").value,q=norm(raw),R=$("wres");if(q.len
 async function enterWeb(){if(!webReady){busy("Loading the map…");try{await loadWeb()}catch(e){busy("Could not load the map data. Reload the page to try again.");return}busy("");
   setTitles();webReady=true;new ResizeObserver(()=>{if(!$("v-web").hidden)size()}).observe($("stage"));if(document.fonts)document.fonts.ready.then(()=>redraw(false))}
  size();setChrome();
- if(pendingG){const g=pendingG;pendingG=null;if(V.lv!=="titles")showTitles();const i=V.nodes.indexOf(WGBY[g]);if(i>=0){reveal(i);selectNode(i)}}}
+ if(pendingG){const g=pendingG;pendingG=null;if(V.lv!=="titles")showTitles();const i=V.nodes.indexOf(WGBY[g]);if(i>=0){reveal(i);selectNode(i)}}
+ if(pendingSec){const p=pendingSec;pendingSec=null;goTo(p.u,p.g)}}
 
 /* ---------- about ---------- */
 function drawAbout(){const s=S.source;
@@ -320,7 +322,6 @@ const mastH=()=>document.documentElement.style.setProperty("--mast",document.que
 (async()=>{try{[S,GROUPS,LINKS,TOT]=await Promise.all([getJSON("site-data/summary.json"),getJSON("site-data/groups.json"),getJSON("site-data/links.json"),getJSON("site-data/web/totals.json")])}
  catch(e){$("lede-p").textContent="The data did not load. If you opened this file directly, serve the folder (python3 -m http.server) and open it from there.";route();return}
  GBY=Object.fromEntries(GROUPS.map(g=>[g.id,g]));
- $("headline").textContent=`Writing federal law in Lean turned up ${fmt(S.faults)} faults. ${fmt(S.by_family.logic)} of them are logic faults, where the law read as meant does not work.`;
- $("lede-p").textContent=`Lexifina wrote ${fmt(S.provisions_in_force)} provisions of federal law in force in Lean. ${fmt(S.by_basis.proved)} of the faults are proved by Lean's kernel, ${fmt(S.by_basis.mechanical)} were found by a mechanical check, and ${fmt(S.by_basis.reading)} were found in reading and confirmed by a second reading. Pick a title to read its faults.`;
+ $("headline").textContent=`Explore ${fmt(S.faults)} faults found in federal law, including ${fmt(S.by_family.logic)} logic faults.`;
  drawFams();drawShelf();drawLedger();drawAbout();route()})();
 }
