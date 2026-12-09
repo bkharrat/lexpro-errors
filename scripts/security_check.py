@@ -62,9 +62,12 @@ HOOK = "window.__t={get V(){return V},selectNode,selectArc,openTitle,search};"
 DRIVE = """async()=>{
  const wait=ms=>new Promise(r=>setTimeout(r,ms));const {selectNode,selectArc,openTitle,search}=window.__t;const V=new Proxy({},{get:(_,k)=>window.__t.V[k]});
  document.querySelectorAll('.chip,[data-fam]').forEach(b=>b.click());await wait(200);
+ location.hash='index';await wait(400);
  for(const r of [...document.querySelectorAll('.cell:not(.z)')].slice(0,12)){r.click();await wait(250)}
  const lq=document.getElementById('lq');for(const t of ['tax','<img src=x onerror=window.__pwned=1>','42']){lq.value=t;lq.dispatchEvent(new Event('input'));await wait(150)}
  location.hash='web';await wait(1500);
+ for(const b of [...document.querySelectorAll('#shelf .book')].slice(0,4)){b.click();await wait(500)}
+ document.querySelector('#insp-body [data-faults]')?.click();await wait(500);location.hash='web';await wait(800);
  for(let i=0;i<V.nodes.length;i+=9){selectNode(i);await wait(40)}
  for(let k=V.arcs.length-1;k>V.arcs.length-25&&k>=0;k--){selectArc(k);await wait(250)}
  const q=document.getElementById('wq');for(const t of ['26 usc 61','tax','<img src=x onerror=window.__pwned=1>','"><script>window.__pwned=1</script>']){q.value=t;await search();await wait(150)}

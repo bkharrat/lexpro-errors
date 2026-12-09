@@ -27,15 +27,15 @@ const corp=g=>g.corpus==="usc"?"usc":g.corpus==="cfr"?"cfr":"other";
 const cnt=g=>famSel?g.by_family[famSel]:g.faults;
 
 /* ---------- where the faults are ---------- */
-function drawFams(){$("fams").innerHTML=[["","All faults",S.faults],...FAMS.map(f=>[f,FAM[f][0],S.by_family[f]])].map(([k,l,n])=>`<button aria-pressed="${famSel===k}" data-f="${k}">${esc(l)} <span style="opacity:.75">${fmt(n)}</span></button>`).join("")}
+function drawFams(){const h=[["","All faults",S.faults],...FAMS.map(f=>[f,FAM[f][0],S.by_family[f]])].map(([k,l,n])=>`<button aria-pressed="${famSel===k}" data-f="${k}">${esc(l)} <span style="opacity:.75">${fmt(n)}</span></button>`).join("");$("fams").innerHTML=h;$("fams2").innerHTML=h}
 function ranked(){return [...GROUPS].filter(g=>cnt(g)>0).sort((a,b)=>cnt(b)-cnt(a)||a.label.localeCompare(b.label))}
 const isCodeG=g=>g.corpus==="usc"||g.corpus==="cfr";
 const nameOf=g=>isCodeG(g)?g.name:g.label;
 const citeOf=g=>isCodeG(g)?g.label:g.name;
 const BAND={usc:"#c49022",cfr:"#4e9ff0",other:"#b9c7bd"};
 function drawShelf(){const r=ranked().slice(0,18),max=cnt(r[0]||{faults:1,by_family:{}})||1;
- $("shelf-note").innerHTML=`<span>The ${r.length} titles and bodies of law with the most ${famSel?esc(FAM[famSel][0].toLowerCase())+" ":""}faults. Length shows the count.</span><span><span class="sw" style="background:${BAND.usc}"></span>U.S. Code</span><span><span class="sw" style="background:${BAND.cfr}"></span>Regulations</span><span><span class="sw" style="background:${BAND.other}"></span>Other federal law</span>`;
- $("shelf").innerHTML=r.map(g=>`<button class="book${openG===g.id?" on":""}" style="--band:${BAND[corp(g)]}" data-g="${esc(g.id)}" aria-label="${esc(nameOf(g))}, ${esc(citeOf(g))}: ${fmt(cnt(g))} faults"><span class="lab"><span class="bn">${esc(nameOf(g))}</span><span class="tn">${esc(citeOf(g))}</span></span><span class="vol" style="width:${(100*cnt(g)/max).toFixed(1)}%"><span class="ct">${fmt(cnt(g))}</span></span></button>`).join("")}
+ $("shelf-note").innerHTML=`<span>The ${r.length} titles and bodies of law with the most ${famSel?esc(FAM[famSel][0].toLowerCase())+" ":""}faults. Length shows the count. Pick one to find it on the map below.</span><span><span class="sw" style="background:${BAND.usc}"></span>U.S. Code</span><span><span class="sw" style="background:${BAND.cfr}"></span>Regulations</span><span><span class="sw" style="background:${BAND.other}"></span>Other federal law</span>`;
+ $("shelf").innerHTML=r.map(g=>`<button class="book" style="--band:${BAND[corp(g)]}" data-g="${esc(g.id)}" aria-label="${esc(nameOf(g))}, ${esc(citeOf(g))}: ${fmt(cnt(g))} faults. Find it on the map."><span class="lab"><span class="bn">${esc(nameOf(g))}</span><span class="tn">${esc(citeOf(g))}</span></span><span class="vol" style="width:${(100*cnt(g)/max).toFixed(1)}%"><span class="ct">${fmt(cnt(g))}</span></span></button>`).join("")}
 /* The index below the shelf: every title in numerical order, grouped by body of law,
    each tile shaded by its fault count in up to five bins taken from the counts themselves. */
 const SECT=[["usc","U.S. Code","titles"],["cfr","Code of Federal Regulations","titles"],["other","Other federal law","bodies of law"]];
@@ -78,10 +78,10 @@ async function fillDetail(g){const el=$("dbody");if(!el)return;
  <ul class="flist">${pick.map(f=>`<li><span class="kind ${f.family==="logic"?"logic":""}">${esc(KIND[f.kind]||f.kind)}. ${esc(BASIS[f.basis][0])}</span><span class="cite">${esc(f.citation)}</span>${hd(f.name)?` <span class="fhn">(${rich(hd(f.name))})</span>`:""}: ${esc(f.explanation)}${safeUrl(f.official_url)?` <a href="${esc(f.official_url)}">Official text</a>`:""}</li>`).join("")}</ul>
  <button class="go" data-web="${esc(g.id)}">Show its citations</button>`}
 function toggle(id,fromShelf){openG=openG===id?null:id;drawShelf();drawLedger();const d=$("detail");if(openG&&d){const c=document.querySelector(`.cell[data-g="${CSS.escape(id)}"]`);(fromShelf?c:d).scrollIntoView({block:fromShelf?"start":"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}}
-document.querySelector(".exl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const li=b.closest("li");pendingSec={u:li.dataset.map||li.dataset.unit,g:li.dataset.g};location.hash="web"});
-$("fams").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;famSel=b.dataset.f;drawFams();drawShelf();drawLedger()});
-$("shelf").addEventListener("click",e=>{const b=e.target.closest(".book");if(b)toggle(b.dataset.g,true)});
-$("lb").addEventListener("click",e=>{const w=e.target.closest("[data-web]");if(w){pendingG=w.dataset.web;location.hash="web";return}if(e.target.closest("a"))return;if(e.target.closest(".dx")){const id=openG;toggle(id);const c=document.querySelector(`.cell[data-g="${CSS.escape(id)}"]`);if(c)c.focus();return}const r=e.target.closest(".cell");if(r)toggle(r.dataset.g)});
+document.querySelector(".exl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const li=b.closest("li");showOnMap(null,{u:li.dataset.map||li.dataset.unit,g:li.dataset.g})});
+for(const id of["fams","fams2"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;famSel=b.dataset.f;drawFams();drawShelf();drawLedger()});
+$("shelf").addEventListener("click",e=>{const b=e.target.closest(".book");if(b)showOnMap(b.dataset.g)});
+$("lb").addEventListener("click",e=>{const w=e.target.closest("[data-web]");if(w){showOnMap(w.dataset.web);return}if(e.target.closest("a"))return;if(e.target.closest(".dx")){const id=openG;toggle(id);const c=document.querySelector(`.cell[data-g="${CSS.escape(id)}"]`);if(c)c.focus();return}const r=e.target.closest(".cell");if(r)toggle(r.dataset.g)});
 $("lq").addEventListener("input",drawLedger);
 
 /* ---------- the arcs ---------- */
@@ -199,7 +199,8 @@ TX.addEventListener("pointermove",e=>{if(drag&&e.buttons){if(Math.abs(e.clientX-
 TX.addEventListener("pointerup",e=>{const d=drag;drag=null;if(d&&!d.moved)click(pt(e))});
 TX.addEventListener("pointercancel",()=>{drag=null});
 TX.addEventListener("pointerleave",()=>{if(!drag&&V.hov){V.hov=null;redraw(false)}setTip("")});
-TX.addEventListener("wheel",e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();V.off-=e.deltaX;clampPan();redraw(true);return}e.preventDefault();zoomAt(pt(e).x,Math.exp(-e.deltaY*0.0018))},{passive:false});
+TX.addEventListener("wheel",e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(pt(e).x,Math.exp(-e.deltaY*0.0018));return}
+ if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&V.k>1){e.preventDefault();V.off-=e.deltaX;clampPan();redraw(true)}},{passive:false});
 TX.addEventListener("keydown",e=>{const n=V.nodes.length;if(e.key==="Escape"){clearSel();return}
  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();const cur=V.sel?.t==="node"?V.sel.i:V.sel?.t==="arc"?V.arcs[V.sel.k].a:-1;const i=Math.max(0,Math.min(n-1,cur<0?0:cur+(e.key==="ArrowRight"?1:-1)));reveal(i);selectNode(i)}
  if(e.key==="+"||e.key==="=")zoomAt(V.W/2,1.6);if(e.key==="-")zoomAt(V.W/2,1/1.6)});
@@ -218,7 +219,8 @@ function openInsp(html){const b=$("insp-body");b.innerHTML=html;const was=$("ins
  b.querySelectorAll("[data-open]").forEach(x=>x.onclick=()=>openTitle(x.dataset.open));
  b.querySelectorAll("[data-pick]").forEach(x=>x.onclick=()=>selectArc(+x.dataset.pick));
  b.querySelectorAll("[data-node]").forEach(x=>x.onclick=()=>selectNode(+x.dataset.node));
- b.querySelectorAll("[data-more]").forEach(x=>x.onclick=()=>{const t=$(x.dataset.more);t.hidden=false;x.remove()})}
+ b.querySelectorAll("[data-more]").forEach(x=>x.onclick=()=>{const t=$(x.dataset.more);t.hidden=false;x.remove()});
+ b.querySelectorAll("[data-faults]").forEach(x=>x.onclick=()=>readFaults(x.dataset.faults))}
 function closeInsp(){if(!$("insp").classList.contains("open"))return;$("insp").classList.remove("open");geom();redraw(true)}
 $("insp-x").onclick=clearSel;
 const dot=s=>/[.?!]$/.test(s)?s:s+".";
@@ -239,7 +241,7 @@ function inspectTitle(i){const g=V.nodes[i],ks=[...V.by[i]].sort((x,y)=>V.arcs[y
  openInsp(`<h2>${esc(bigName(g))}</h2><p class="sub2">${esc(smallName(g))}</p>
  <dl style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>${esc(cap(UNIT[g.corpus][1]))}</dt><dd>${fmt(g.sections)}</dd></div><div><dt>Faults found</dt><dd>${fmt(g.faults)}</dd></div></dl>
  ${ks.length?`<p>Citations tie it to ${fmt(ks.length)} other part${ks.length===1?"":"s"} of federal law.</p><h3>Tied most closely to</h3><ul>${ks.slice(0,5).map(k=>{const r=V.arcs[k],o=V.nodes[r.a===i?r.b:r.a];return`<li class="lk"><button data-pick="${k}"><span>${esc(bigName(o))}</span><span class="c">${fmt(r.n)}</span></button></li>`}).join("")}</ul><p class="note2">Citations in both directions. Pick one to see that line alone.</p>`:`<p>No citations tie it to other parts of federal law in Lexifina's build.</p>`}
- <div class="acts"><button class="act" data-open="${esc(g.id)}">Open its ${count(g.sections,g.corpus)}</button></div>`)}
+ <div class="acts"><button class="act" data-open="${esc(g.id)}">Open its ${count(g.sections,g.corpus)}</button>${g.faults?`<button class="more" data-faults="${esc(g.id)}">Read its faults</button>`:""}</div>`)}
 
 /* sections */
 const rcache={};async function rulesOf(g,chunk){const k=g+"/"+chunk;if(!rcache[k])rcache[k]=await getJSON(`site-data/web/rules/${encodeURIComponent(g)}/${chunk}.json`);return rcache[k]}
@@ -273,10 +275,12 @@ function faultHtml(f,here){return`<div class="fault ${f.family==="logic"?"logic"
 function busy(t){$("busy").hidden=!t;$("busy").textContent=t||""}
 function setTip(html,x,y){const t=$("tip");if(!html){t.hidden=true;return}t.innerHTML=html;t.hidden=false;const r=$("stage").getBoundingClientRect();t.style.left=Math.max(8,Math.min(x-r.left+14,r.width-t.offsetWidth-8))+"px";t.style.top=Math.max(8,Math.min(y-r.top+14,r.height-t.offsetHeight-8))+"px"}
 function setChrome(){const g=V.g&&WGBY[V.g];$("b-titles").setAttribute("aria-pressed",V.lv==="titles");
- $("where").innerHTML=g?`${esc(bigName(g))}<small>${esc(dot(smallName(g)))} ${esc(cap(count(g.sections,g.corpus)))} in force, in order from left to right.</small>`:"";
+ $("where").innerHTML=g?`${esc(bigName(g))}<small>${esc(dot(smallName(g)))} ${esc(cap(count(g.sections,g.corpus)))} in force, in order from left to right.</small>`
+  :`How federal law cites itself<small>All ${fmt(WG.length)} parts in reading order, from the Constitution on the left to the Supreme Court on the right.</small>`;
+ $("where").classList.toggle("top",!g);
  $("key").innerHTML=V.lv==="titles"?`<span><span class="ln" style="background:${AC.law}"></span>Among statutes and other law</span><span><span class="ln" style="background:${AC.reg}"></span>Among regulations and agency guidance</span><span><span class="ln" style="background:${AC.mix}"></span>Between the two</span><span><span class="fb"></span>Faults found, under each title</span><p>Each line joins two parts of federal law that cite each other. Thicker lines carry more citations.</p>`
   :`<span><span class="ln" style="background:${AC[sideOf(g.corpus)]}"></span>Citations between its ${esc(UNIT[g.corpus][1])}</span><span><span class="fb"></span>Faults found, under each one</span>`;
- $("help").textContent=V.lv==="titles"?"Click a line to see it alone, or a title to see all of its lines. Scroll to zoom.":"Scroll to zoom along the title and drag to move. Click a line or a section."}
+ $("help").textContent=V.lv==="titles"?"Click a line to see it alone, or a title to see all of its lines. Pinch, or scroll with Ctrl or ⌘ held, to zoom.":"Pinch, or scroll with Ctrl or ⌘ held, to zoom along the title, and drag to move. Click a line or a section."}
 async function openTitle(g){if(!WGBY[g])return;clearSel();busy("Loading the sections…");try{await setSections(g)}catch(e){busy("Could not load this title. Reload the page to try again.");return}busy("");size();setChrome()}
 function showTitles(){clearSel();setTitles();size();setChrome()}
 async function goTo(id,gid,label){if(!gid&&WGBY[id]){if(V.lv!=="titles")showTitles();const i=V.nodes.indexOf(WGBY[id]);if(i>=0){reveal(i);selectNode(i)}return}
@@ -298,11 +302,23 @@ async function search(){const raw=$("wq").value,q=norm(raw),R=$("wres");if(q.len
  if(!m)for(const u of(await units()))if(out.length<12&&(norm(u.label).startsWith(q)||norm(u.label).includes(" "+q)))out.push({id:u.u,g:u.g,label:u.label,meta:`${hd(u.name)?hd(u.name)+". ":""}${u.n} fault${u.n===1?"":"s"}`});
  R.hidden=false;R.innerHTML=out.length?out.map(a=>`<li><button data-id="${esc(a.id)}" data-g="${esc(a.g||"")}"><span>${esc(a.label)}</span><small>${rich(a.meta)}</small></button></li>`).join(""):`<li style="color:#9fb0a6;padding:8px 10px">Nothing matches that. Try a title number, a name, or a citation like 26 U.S.C. 61.</li>`;
  R.querySelectorAll("button").forEach(b=>b.onclick=()=>{R.hidden=true;const id=b.dataset.id,g=b.dataset.g;if(g&&id.startsWith("/us/"))goTo(id,g,b.querySelector("span").textContent);else goTo(id)})}
-async function enterWeb(){if(!webReady){busy("Loading the map…");try{await loadWeb()}catch(e){busy("Could not load the map data. Reload the page to try again.");return}busy("");
-  setTitles();webReady=true;new ResizeObserver(()=>{if(!$("v-web").hidden)size()}).observe($("stage"));if(document.fonts)document.fonts.ready.then(()=>redraw(false))}
+let webLoading=null;
+async function enterWeb(){if(!webReady){if(!webLoading)webLoading=(async()=>{busy("Loading the map…");await loadWeb();busy("");
+  setTitles();webReady=true;new ResizeObserver(()=>{if(!$("v-titles").hidden)size()}).observe($("stage"));if(document.fonts)document.fonts.ready.then(()=>redraw(false))})();
+  try{await webLoading}catch(e){webLoading=null;busy("Could not load the map data. Reload the page to try again.");return}}
+ if($("v-titles").hidden)return;
  size();setChrome();
  if(pendingG){const g=pendingG;pendingG=null;if(V.lv!=="titles")showTitles();const i=V.nodes.indexOf(WGBY[g]);if(i>=0){reveal(i);selectNode(i)}}
  if(pendingSec){const p=pendingSec;pendingSec=null;goTo(p.u,p.g)}}
+
+/* A book on the shelf, a title's "Show its citations" or an example's "Find it on the map": select it on the map and
+   bring the map into view. From another page, go home first (the hash "web" means the map). */
+async function showOnMap(g,sec){pendingG=sec?null:g;pendingSec=sec||null;
+ if(!$("v-titles").hidden){await enterWeb();toMap()}else location.hash="web"}
+const toMap=()=>$("map").scrollIntoView({block:"start",behavior:still.matches?"auto":"smooth"});
+/* From a title on the map to its faults on the Every title page. */
+let wantDetail=false;
+function readFaults(g){openG=g;drawLedger();wantDetail=true;location.hash="index"}
 
 /* ---------- about ---------- */
 function drawAbout(){const s=S.source;
@@ -314,9 +330,12 @@ function drawAbout(){const s=S.source;
  $("about-fam").innerHTML=FAMS.map(f=>`<tr><td class="cite n">${fmt(S.by_family[f])}</td><td><strong>${esc(FAM[f][0])}.</strong> ${esc(FAM[f][1])}</td></tr>`).join("")}
 
 /* ---------- start ---------- */
-function route(){const v=["web","about"].includes(location.hash.slice(1))?location.hash.slice(1):"titles";
- for(const k of["titles","web","about"]){$("v-"+k).hidden=k!==v;k===v?$("t-"+k).setAttribute("aria-current","page"):$("t-"+k).removeAttribute("aria-current")}
- setTip("");if(v==="web"&&S)enterWeb()}
+function route(){const h=location.hash.slice(1),v=h==="index"||h==="about"?h:"titles";
+ for(const k of["titles","index","about"]){$("v-"+k).hidden=k!==v;k===v?$("t-"+k).setAttribute("aria-current","page"):$("t-"+k).removeAttribute("aria-current")}
+ setTip("");
+ if(v==="titles"){if(h!=="web")scrollTo(0,0);if(S)enterWeb().then(()=>{if(h==="web")toMap()})}
+ else if(v==="index"&&wantDetail){wantDetail=false;requestAnimationFrame(()=>{const d=$("detail");d?d.scrollIntoView({block:"start"}):scrollTo(0,0)})}
+ else scrollTo(0,0)}
 window.addEventListener("hashchange",route);
 const mastH=()=>document.documentElement.style.setProperty("--mast",document.querySelector(".mast").offsetHeight+"px");mastH();window.addEventListener("resize",mastH);
 (async()=>{try{[S,GROUPS,LINKS,TOT]=await Promise.all([getJSON("site-data/summary.json"),getJSON("site-data/groups.json"),getJSON("site-data/links.json"),getJSON("site-data/web/totals.json")])}

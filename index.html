@@ -42,7 +42,7 @@ a{color:inherit}
 </style>
 <header class="mast">
   <p class="mark"><b>§</b> Federal law, mapped</p>
-  <nav class="tabs" aria-label="Views"><a href="#titles" id="t-titles">Where the faults are</a><a href="#web" id="t-web">Citations</a><a href="#about" id="t-about">About the data and site</a></nav>
+  <nav class="tabs" aria-label="Views"><a href="#titles" id="t-titles">Where the faults are</a><a href="#index" id="t-index">Every title</a><a href="#about" id="t-about">About the data and site</a></nav>
 </header>
 
 <style>
@@ -90,7 +90,7 @@ a{color:inherit}
   <section class="lede">
     <h1 id="headline">Explore the faults found in federal law.</h1>
     <div class="lede-t">
-      <p id="lede-p">Lexifina found them by writing federal law in Lean, a programming language with a proof checker. They're listed below title by title, and the Citations page shows how each title's citations connect to the rest of federal law.</p>
+      <p id="lede-p">Lexifina found them by writing federal law in Lean, a programming language with a proof checker. Below are the titles with the most faults, and under them a map of how every part of federal law cites the others.</p>
       <p>Laws and regulations get amended a few words at a time over decades, so a citation can keep pointing at a section that was moved or repealed, and a dropped word can sit unnoticed for years.</p>
     </div>
   </section>
@@ -124,9 +124,29 @@ a{color:inherit}
     <div class="note" id="shelf-note"></div>
     <div class="stack" id="shelf"></div>
   </section>
+  <section class="map" id="map" aria-label="How every part of federal law cites the others">
+  <div class="stage" id="stage">
+    <canvas id="arcs" aria-hidden="true"></canvas>
+    <canvas id="axis" tabindex="0" role="img" aria-label="Federal law laid out in reading order, with the citations between its parts drawn as arcs and the faults found hanging below. Use the search box, or the left and right arrow keys, to pick a part."></canvas>
+    <div class="tip" id="tip" hidden></div>
+    <div class="busy" id="busy" hidden></div>
+    <p class="where" id="where"></p>
+    <div class="find"><input id="wq" type="search" placeholder="Find a title or section, e.g. 21 CFR 520.441" aria-label="Find a title or section" autocomplete="off"><ul id="wres" hidden></ul></div>
+    <div class="key" id="key"></div>
+    <div class="dock" role="toolbar" aria-label="Map controls">
+      <button id="b-titles" aria-pressed="true">All titles</button>
+      <span class="sep"></span>
+      <button id="b-out" aria-label="Zoom out">−</button><button id="b-in" aria-label="Zoom in">+</button><button id="b-reset">Reset</button>
+    </div>
+    <p class="help" id="help"></p>
+    <aside class="insp" id="insp" aria-live="polite"><button class="x" id="insp-x" aria-label="Close">×</button><div id="insp-body"></div></aside>
+  </div>
+  </section>
 
 <style>
-.ledger{padding:30px max(4vw,16px) 60px;max-width:1240px}
+.ledger{padding:clamp(28px,4vw,56px) max(4vw,16px) 60px;max-width:1240px}
+.ledger h1{font-family:"Libre Caslon Text",serif;font-weight:400;font-size:clamp(30px,4vw,44px);line-height:1.1;margin:0 0 10px}
+.ledger .fams{padding:0 0 18px}
 .intro{margin:0 0 16px;color:var(--mute);max-width:70ch}
 .tools{display:flex;gap:14px 28px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px}
 .tools input{height:44px;border:1px solid var(--rule);border-radius:6px;background:var(--page);padding:0 12px;font-size:16px;flex:1 1 260px;max-width:420px}
@@ -173,21 +193,12 @@ a{color:inherit}
 .go{height:44px;padding:0 18px;border-radius:6px;border:0;background:var(--green);color:#f3e7c4;font-weight:500;cursor:pointer}
 .small{font-size:13px;color:var(--mute);margin:14px 0 0;max-width:80ch}
 </style>
-  <section class="ledger" aria-label="Every title of law and its faults">
-    <p class="intro">Every title, in numerical order. Darker means more faults. Pick one to read them.</p>
-    <div class="tools">
-      <input id="lq" type="search" placeholder="Find a title, e.g. Internal Revenue or 42" aria-label="Find a title" autocomplete="off">
-      <div class="legend" id="legend"></div>
-    </div>
-    <p id="lmatch" aria-live="polite"></p>
-    <div id="lb"></div>
-    <p class="small">Counts are raw totals, so large titles rank high partly because they are large. Lexifina's own explorer traces faults to the law, rule or document that introduced them, but that tracing is not in its public-domain release, so this site does not yet rank the laws that caused faults.</p>
-  </section>
+
   <p class="credit">Compiled by Bilal Kharrat. Find him on <a href="https://x.com/bilal_kharrat" rel="me noopener">X</a> or <a href="https://www.linkedin.com/in/bilal-kharrat-536602205/" rel="me noopener">LinkedIn</a>.</p>
 </main>
 
 <style>
-.stage{position:relative;background:var(--green);height:calc(100dvh - var(--mast,67px));min-height:560px;overflow:hidden}
+.stage{position:relative;background:var(--green);height:100vh;height:100dvh;min-height:560px;overflow:hidden;border-top:1px solid #24463a}
 #arcs,#axis{position:absolute;inset:0;display:block}
 #arcs{transition:opacity .25s ease;pointer-events:none}
 #axis{touch-action:pan-y}
@@ -257,26 +268,9 @@ a{color:inherit}
 .insp .act{height:44px;padding:0 16px;border-radius:6px;border:0;background:var(--green);color:#f3e7c4;font-weight:500;cursor:pointer}
 .insp .more{height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--rule);background:var(--page);cursor:pointer;color:inherit}
 .linkish{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
-@media(max-width:700px){.key,.help{display:none}.where{top:70px;max-width:80%;font-size:17px}.dock{width:auto;left:12px;right:12px;transform:none;justify-content:center}.insp{top:auto;bottom:72px;height:45%;width:calc(100% - 32px)}.insp:not(.open){transform:translateY(130%)}}
+@media(max-width:700px){.key,.help{display:none}.where{top:70px;max-width:80%;font-size:17px}.where.top small{display:none}.dock{width:auto;left:12px;right:12px;transform:none;justify-content:center}.insp{top:auto;bottom:72px;height:45%;width:calc(100% - 32px)}.insp:not(.open){transform:translateY(130%)}}
 </style>
-<section id="v-web" hidden>
-  <div class="stage" id="stage">
-    <canvas id="arcs" aria-hidden="true"></canvas>
-    <canvas id="axis" tabindex="0" role="img" aria-label="Federal law laid out in reading order, with the citations between its parts drawn as arcs and the faults found hanging below. Use the search box, or the left and right arrow keys, to pick a part."></canvas>
-    <div class="tip" id="tip" hidden></div>
-    <div class="busy" id="busy" hidden></div>
-    <p class="where" id="where"></p>
-    <div class="find"><input id="wq" type="search" placeholder="Find a title or section, e.g. 21 CFR 520.441" aria-label="Find a title or section" autocomplete="off"><ul id="wres" hidden></ul></div>
-    <div class="key" id="key"></div>
-    <div class="dock" role="toolbar" aria-label="Map controls">
-      <button id="b-titles" aria-pressed="true">All titles</button>
-      <span class="sep"></span>
-      <button id="b-out" aria-label="Zoom out">−</button><button id="b-in" aria-label="Zoom in">+</button><button id="b-reset">Reset</button>
-    </div>
-    <p class="help" id="help"></p>
-    <aside class="insp" id="insp" aria-live="polite"><button class="x" id="insp-x" aria-label="Close">×</button><div id="insp-body"></div></aside>
-  </div>
-</section>
+
 
 <style>
 .about{padding:clamp(28px,4vw,56px) max(4vw,16px) 70px;max-width:760px}
@@ -297,6 +291,21 @@ a{color:inherit}
 .credit{margin:0;padding:6px max(4vw,16px) 44px;color:var(--mute);font-size:14px;max-width:1240px}
 .credit a{color:var(--ink)}
 </style>
+<main id="v-index" hidden>
+  <section class="ledger" aria-label="Every title of law and its faults">
+    <h1>Every title</h1>
+    <p class="intro">Every title of federal law, in numerical order. Darker means more faults. Pick one to see what kinds of faults it has and to read some of them.</p>
+    <div class="fams" role="group" aria-label="Kind of fault" id="fams2"></div>
+    <div class="tools">
+      <input id="lq" type="search" placeholder="Find a title, e.g. Internal Revenue or 42" aria-label="Find a title" autocomplete="off">
+      <div class="legend" id="legend"></div>
+    </div>
+    <p id="lmatch" aria-live="polite"></p>
+    <div id="lb"></div>
+    <p class="small">Counts are raw totals, so large titles rank high partly because they are large. Lexifina's own explorer traces faults to the law, rule or document that introduced them, but that tracing is not in its public-domain release, so this site does not yet rank the laws that caused faults.</p>
+  </section>
+</main>
+
 <main id="v-about" class="about" hidden>
   <h1>About the data and site</h1>
   <p>Every fault on this site comes from Lexifina's <a href="https://github.com/lexifina/lean-us-law">lean-us-law</a> project, which wrote the federal law of the United States in force in Lean 4, a language whose proof checker can test what the text says about itself. Lexifina dedicated the data to the public domain (CC0 1.0). This site is not made by Lexifina.</p>

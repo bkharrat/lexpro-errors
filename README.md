@@ -61,7 +61,7 @@ python3 scripts/spot_check_headings.py 80   # a sample against govinfo's annual 
 ## Next steps
 
 1. Rank the laws that introduced faults, once that tracing is available under an open licence.
-2. Add CFR part names to the citations view.
+2. Add CFR part names to the citation map.
 3. Add a way for readers to report a finding they think is wrong.
 
 ## Credits
