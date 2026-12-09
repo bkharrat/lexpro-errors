@@ -14,6 +14,8 @@ Writes site-data/web/:
   g/<group>.json          the title's sections in reading order, with counts,
                           and the references between them
   rules/<group>/<k>.json  per section: rule counts by kind and up to five rules
+  pairs/<group>.json      per other group it cites or has faults pointing at: citations,
+                          sections on each side, the sections named most, and those faults
 
 Every total is checked against Lexifina's data/summary.json; the script stops on
 any mismatch.
@@ -67,7 +69,8 @@ def label_of(unit):
     return unit
 
 def natkey(u):
-    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", u)]
+    # the id itself breaks ties such as s3 and s03, so the order never depends on hashing
+    return ([int(t) if t.isdigit() else t for t in re.split(r"(\d+)", u)], u)
 
 def norm_who(w):
     w = re.sub(r"\s+", " ", w).strip()
@@ -259,6 +262,7 @@ def main():
     if on_map + sum(off_map.values()) != sum(rule_tot.values()):
         fail(f"rules on the map ({on_map}) and off it ({sum(off_map.values())}) do not add up to {sum(rule_tot.values())}")
     print(f"rules on the map: {on_map:,}; on law not in force, left off the map: {sum(off_map.values())} ({', '.join(sorted(off_map))})")
+    write_pairs(edge, gl, fby)
     json.dump(groups_out, open(os.path.join(OUT, "groups.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump([[a, b, n] for (a, b), n in sorted(gl.items())], open(os.path.join(OUT, "glinks.json"), "w"), separators=(",", ":"))
     json.dump({"references": total_refs, "references_codes_exact": codes_exact, "references_codes_section": codes_sec,
@@ -267,6 +271,61 @@ def main():
                "sections": sum(x["sections"] for x in groups_out)},
               open(os.path.join(OUT, "totals.json"), "w"), indent=1)
     print(f"wrote {len(groups_out)} groups, {sum(x['sections'] for x in groups_out):,} sections, {sum(gl.values()):,} references between groups")
+
+PAIR_TOP = 3
+FAULT_FIELDS = ["citation", "family", "kind", "basis", "severity", "explanation", "words", "target_citation",
+                "target_unit", "target_group", "official_url", "source", "in_force", "screen_note"]
+
+def write_pairs(edge, gl, fby):
+    """pairs/<a>.json: for each title b that title a cites or has faults pointing at,
+    how many citations, from how many of a's sections to how many of b's, the sections
+    named most on each side, and the faults in a whose target lies in b."""
+    lab = lambda u: fby[u][1] if u in fby else label_of(u)
+    top = lambda c: [[lab(u), n, u] for u, n in sorted(c.items(), key=lambda x: (-x[1], natkey(x[0])))[:PAIR_TOP]]
+    tgt, src = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
+    for (a, b), n in edge.items():
+        ga, gb = group_of(a), group_of(b)
+        if ga and gb and ga != gb:
+            tgt[(ga, gb)][b] += n
+            src[(ga, gb)][a] += n
+    pf = collections.defaultdict(list)
+    for path in sorted(glob.glob(os.path.join(ROOT, "site-data", "faults", "*.json"))):
+        ga = os.path.basename(path)[:-5]
+        d = json.load(open(path))
+        for r in d["rows"]:
+            f = dict(zip(d["fields"], r))
+            if f["target_group"] and f["target_group"] != ga:
+                pf[(ga, f["target_group"])].append(f)
+    links = {(a, b): n for a, b, n in json.load(open(os.path.join(ROOT, "site-data", "links.json")))}
+    if {k: len(v) for k, v in pf.items()} != links:
+        fail("faults between titles disagree with site-data/links.json")
+    pdir = os.path.join(OUT, "pairs")
+    os.makedirs(pdir, exist_ok=True)
+    for f in glob.glob(os.path.join(pdir, "*.json")):
+        os.remove(f)
+    out = collections.defaultdict(dict)
+    for ga, gb in sorted(set(gl) | set(pf)):
+        rec = {}
+        if (ga, gb) in gl:
+            t, s = tgt[(ga, gb)], src[(ga, gb)]
+            if sum(t.values()) != gl[(ga, gb)] or sum(s.values()) != gl[(ga, gb)]:
+                fail(f"pair {ga} {gb} does not add up")
+            rec.update(n=gl[(ga, gb)], ns=len(s), nt=len(t), to=top(t), frm=top(s))
+        fl = pf.get((ga, gb))
+        if fl:
+            fl.sort(key=lambda f: (f["family"] != "logic", f["basis"] != "proved", natkey(f["id"])))
+            ex = []
+            for f in fl[:2]:
+                e = {k: f.get(k) for k in FAULT_FIELDS}
+                if e["words"] and len(e["words"]) > 260:
+                    e["words"] = e["words"][:257] + "…"
+                ex.append(e)
+            rec.update(fn=len(fl), fk=collections.Counter(f["kind"] for f in fl).most_common(), fx=ex)
+        out[ga][gb] = rec
+    for ga, recs in out.items():
+        json.dump(recs, open(os.path.join(pdir, f"{ga}.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+    print(f"pairs: {len(out)} files, {sum(len(r) for r in out.values()):,} pairs of titles, "
+          f"{sum(len(v) for v in pf.values()):,} faults between titles")
 
 if __name__ == "__main__":
     main()
