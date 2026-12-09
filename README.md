@@ -31,6 +31,12 @@ bash scripts/fetch-data.sh      # downloads Lexifina's results, pinned to one co
 python3 scripts/build_data.py   # writes site-data/, checking every count
 ```
 
+To check the Citations chart against Lexifina's files, independently of the build (it recounts every title, section and pair):
+
+```
+LEAN_US_LAW=../ext/raw python3 scripts/verify_citations.py
+```
+
 To rebuild the web data (structure, citations, rules), which reads lean-us-law's Lean files:
 
 ```

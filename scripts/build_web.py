@@ -99,7 +99,14 @@ def main():
             t = open(f, encoding="utf-8").read()
             ns = L.namespace(t)
             for n, _, v in L.defs(t, {"Sec"}):
-                sid, st = v[0], str(v[1])
+                # The structure files spell 5,630 ids with an en dash (12 U.S.C. 1701z–3) where
+                # Lexifina's fault list, its citations and the official links use a hyphen
+                # (1701z-3). One spelling, the hyphen, so a section and its faults are one thing.
+                sid, st = v[0].replace("\u2013", "-"), str(v[1])
+                if sid in status:
+                    fail(f"two definitions for {sid}")
+                if any(ord(ch) > 127 for ch in sid):
+                    fail(f"unexpected character in id {sid}")
                 name2id[f"{ns}.{n}"] = sid
                 status[sid] = st
     print(f"structure: {len(name2id):,} sections and documents")
@@ -113,6 +120,7 @@ def main():
     # ---- references -----------------------------------------------------------
     edge = collections.Counter()           # (src unit, dst unit) -> references
     ref_tot = collections.Counter()        # (corpus, exact|section) -> references
+    self_refs = 0                          # one part of a section citing another part of it
     for corp in CORPORA:
         for f in corpus_files(corp):
             t = open(f, encoding="utf-8").read()
@@ -125,8 +133,12 @@ def main():
                 for src, dst in lst:
                     ref_tot[(corp, kind)] += 1
                     su, sd = unit_of(resolve(src[0]))[0], unit_of(resolve(dst[0]))[0]
-                    if su and sd and su != sd:
+                    if not su or not sd:
+                        fail(f"reference with an end above section level: {src[0]} -> {dst[0]}")
+                    if su != sd:
                         edge[(su, sd)] += 1
+                    else:
+                        self_refs += 1
     codes_exact = sum(v for (c, k), v in ref_tot.items() if k == "exact" and c in ("Usc", "Cfr", "Const"))
     codes_sec = sum(v for (c, k), v in ref_tot.items() if k == "section" and c in ("Usc", "Cfr", "Const"))
     if codes_exact != summary["references"]["exact"] or codes_sec != summary["references"]["section_level"]:
@@ -185,6 +197,11 @@ def main():
     print(f"rules: {sum(rule_tot.values()):,} (codes {codes_rules:,}); {copies} exact duplicate sections counted once; all match the summary")
 
     # ---- units per group -------------------------------------------------------------
+    unit_status = {}
+    for sid, st in status.items():
+        u = unit_of(sid)[0]
+        if u:
+            unit_status[u] = st if u == sid else unit_status.get(u, st)
     faults = json.load(open(os.path.join(ROOT, "site-data", "units.json")))
     fby = {r[0]: r for r in faults["rows"]}
     units = collections.defaultdict(set)
@@ -194,8 +211,17 @@ def main():
         g, u = group_of(sid), unit_of(sid)[0]
         if g and u:
             units[g].add(u)
+    in_force = {g: set(us) for g, us in units.items()}
+    extra = 0
     for u, r in fby.items():
+        # every fault sits on a section the structure files define; the few that are not
+        # in force (reserved sections that still carry text) are drawn but not counted
+        if u not in unit_status:
+            fail(f"fault on a section the structure files do not define: {u}")
+        if u not in in_force.get(r[2], ()):
+            extra += 1
         units[r[2]].add(u)
+    print(f"sections with faults that are not in force (drawn, not counted as sections): {extra}")
 
     gl = collections.Counter()
     deg_out, deg_in = collections.defaultdict(set), collections.defaultdict(set)
@@ -252,7 +278,7 @@ def main():
             json.dump(ch, open(os.path.join(gdir, f"{ci}.json"), "w"), ensure_ascii=False, separators=(",", ":"))
         json.dump({"fields": ["unit", "label", "rules", *CATS, "faults", "logic", "cites", "cited_by", "chunk"],
                    "rows": rows, "edges": es}, open(os.path.join(OUT, "g", f"{g}.json"), "w"), ensure_ascii=False, separators=(",", ":"))
-        info.update({"sections": len(order), "rules": sum(gk.values()), "kinds": dict(gk.most_common()),
+        info.update({"sections": len(in_force.get(g, ())), "rules": sum(gk.values()), "kinds": dict(gk.most_common()),
                      "cats": {c: sum(gk[k] for k in CATS[c]) for c in CATS},
                      "duty_holders": who.most_common(5), "internal_refs": sum(e[2] for e in es),
                      "refs_out": sum(n for (a, b), n in gl.items() if a == g), "refs_in": sum(n for (a, b), n in gl.items() if b == g)})
@@ -268,7 +294,11 @@ def main():
         x["pairs"] = where.get(x["id"])
     json.dump(groups_out, open(os.path.join(OUT, "groups.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump([[a, b, n] for (a, b), n in sorted(gl.items())], open(os.path.join(OUT, "glinks.json"), "w"), separators=(",", ":"))
-    json.dump({"references": total_refs, "references_codes_exact": codes_exact, "references_codes_section": codes_sec,
+    between, within = sum(gl.values()), sum(x["internal_refs"] for x in groups_out)
+    if between + within + self_refs != total_refs:
+        fail(f"references do not add up: {between} between titles + {within} within + {self_refs} inside a section != {total_refs}")
+    json.dump({"references": total_refs, "references_between_titles": between, "references_within_titles": within,
+               "references_within_a_section": self_refs, "references_codes_exact": codes_exact, "references_codes_section": codes_sec,
                "rules": sum(rule_tot.values()), "rules_codes": codes_rules, "rules_on_map": on_map,
                "rules_by_kind": {k: sum(kind_tot[c][k] for c in CORPORA) for k in KINDS},
                "sections": sum(x["sections"] for x in groups_out)},
