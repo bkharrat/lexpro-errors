@@ -304,7 +304,7 @@ const pct=v=>v>=1?"all":v>0.99?"more than 99%":v<0.01?"less than 1%":Math.round(
 const still=matchMedia("(prefers-reduced-motion: reduce)");
 let WG=null,WGBY={},WL=[],TOT=null,pendingG=null,webReady=false;
 const PAIRS={};
-async function pairsOf(g){if(!(g in PAIRS)){try{PAIRS[g]=await getJSON(`site-data/web/pairs/${encodeURIComponent(g)}.json`)}catch(e){PAIRS[g]={}}}return PAIRS[g]}
+async function pairsOf(g){const k=WGBY[g]?.pairs;if(k==null)return{};if(!PAIRS[k])PAIRS[k]=getJSON(`site-data/web/pairs/${k}.json`).catch(()=>{delete PAIRS[k];return{}});return(await PAIRS[k])[g]||{}}
 async function loadWeb(){if(WG)return;const[a,b]=await Promise.all([getJSON("site-data/web/groups.json"),getJSON("site-data/web/glinks.json")]);
  WG=a.filter(g=>g.sections>0).sort((x,y)=>ORDER[x.corpus]-ORDER[y.corpus]||(x.num||0)-(y.num||0));WL=b;
  for(const g of WG){g.faults=GBY[g.id]?.faults||0;WGBY[g.id]=g}}

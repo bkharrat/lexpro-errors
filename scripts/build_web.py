@@ -14,7 +14,8 @@ Writes site-data/web/:
   g/<group>.json          the title's sections in reading order, with counts,
                           and the references between them
   rules/<group>/<k>.json  per section: rule counts by kind and up to five rules
-  pairs/<group>.json      per other group it cites or has faults pointing at: citations,
+  pairs/<k>.json          per group (eight to a file; groups.json says which file), per
+                          other group it cites or has faults pointing at: citations,
                           sections on each side, the sections named most, and those faults
 
 Every total is checked against Lexifina's data/summary.json; the script stops on
@@ -262,7 +263,9 @@ def main():
     if on_map + sum(off_map.values()) != sum(rule_tot.values()):
         fail(f"rules on the map ({on_map}) and off it ({sum(off_map.values())}) do not add up to {sum(rule_tot.values())}")
     print(f"rules on the map: {on_map:,}; on law not in force, left off the map: {sum(off_map.values())} ({', '.join(sorted(off_map))})")
-    write_pairs(edge, gl, fby)
+    where = write_pairs(edge, gl, fby)
+    for x in groups_out:
+        x["pairs"] = where.get(x["id"])
     json.dump(groups_out, open(os.path.join(OUT, "groups.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump([[a, b, n] for (a, b), n in sorted(gl.items())], open(os.path.join(OUT, "glinks.json"), "w"), separators=(",", ":"))
     json.dump({"references": total_refs, "references_codes_exact": codes_exact, "references_codes_section": codes_sec,
@@ -273,13 +276,15 @@ def main():
     print(f"wrote {len(groups_out)} groups, {sum(x['sections'] for x in groups_out):,} sections, {sum(gl.values()):,} references between groups")
 
 PAIR_TOP = 3
+PAIR_PACK = 8   # groups per pairs file; the artifact host caps an artifact at 512 files
 FAULT_FIELDS = ["citation", "family", "kind", "basis", "severity", "explanation", "words", "target_citation",
                 "target_unit", "target_group", "official_url", "source", "in_force", "screen_note"]
 
 def write_pairs(edge, gl, fby):
-    """pairs/<a>.json: for each title b that title a cites or has faults pointing at,
-    how many citations, from how many of a's sections to how many of b's, the sections
-    named most on each side, and the faults in a whose target lies in b."""
+    """pairs/<k>.json, keyed by title a: for each title b that a cites or has faults
+    pointing at, how many citations, from how many of a's sections to how many of b's,
+    the sections named most on each side, and the faults in a whose target lies in b.
+    Titles are packed PAIR_PACK to a file; returns title -> file number."""
     lab = lambda u: fby[u][1] if u in fby else label_of(u)
     top = lambda c: [[lab(u), n, u] for u, n in sorted(c.items(), key=lambda x: (-x[1], natkey(x[0])))[:PAIR_TOP]]
     tgt, src = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
@@ -322,10 +327,14 @@ def write_pairs(edge, gl, fby):
                 ex.append(e)
             rec.update(fn=len(fl), fk=collections.Counter(f["kind"] for f in fl).most_common(), fx=ex)
         out[ga][gb] = rec
-    for ga, recs in out.items():
-        json.dump(recs, open(os.path.join(pdir, f"{ga}.json"), "w"), ensure_ascii=False, separators=(",", ":"))
-    print(f"pairs: {len(out)} files, {sum(len(r) for r in out.values()):,} pairs of titles, "
+    order = sorted(out, key=natkey)
+    where = {ga: i // PAIR_PACK for i, ga in enumerate(order)}
+    for k in sorted(set(where.values())):
+        pack = {ga: out[ga] for ga in order if where[ga] == k}
+        json.dump(pack, open(os.path.join(pdir, f"{k}.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+    print(f"pairs: {len(out)} titles in {len(set(where.values()))} files, {sum(len(r) for r in out.values()):,} pairs of titles, "
           f"{sum(len(v) for v in pf.values()):,} faults between titles")
+    return where
 
 if __name__ == "__main__":
     main()
