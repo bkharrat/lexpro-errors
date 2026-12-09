@@ -34,29 +34,52 @@ const BAND={usc:"#c49022",cfr:"#4e9ff0",other:"#b9c7bd"};
 function drawShelf(){const r=ranked().slice(0,18),max=cnt(r[0]||{faults:1,by_family:{}})||1;
  $("shelf-note").innerHTML=`<span>The ${r.length} titles and bodies of law with the most ${famSel?esc(FAM[famSel][0].toLowerCase())+" ":""}faults. Length shows the count.</span><span><span class="sw" style="background:${BAND.usc}"></span>U.S. Code</span><span><span class="sw" style="background:${BAND.cfr}"></span>Regulations</span><span><span class="sw" style="background:${BAND.other}"></span>Other federal law</span>`;
  $("shelf").innerHTML=r.map(g=>`<button class="book${openG===g.id?" on":""}" style="--band:${BAND[corp(g)]}" data-g="${esc(g.id)}" aria-label="${esc(nameOf(g))}, ${esc(citeOf(g))}: ${fmt(cnt(g))} faults"><span class="lab"><span class="bn">${esc(nameOf(g))}</span><span class="tn">${esc(citeOf(g))}</span></span><span class="vol" style="width:${(100*cnt(g)/max).toFixed(1)}%"><span class="ct">${fmt(cnt(g))}</span></span></button>`).join("")}
-async function drawLedger(){const q=$("lq").value.trim().toLowerCase(),c=$("lcorp").value;
- $("th-count").textContent=famSel?FAM[famSel][0]+" faults":"Faults";
+/* The index below the shelf: every title in numerical order, grouped by body of law,
+   each tile shaded by its fault count in up to five bins taken from the counts themselves. */
+const SECT=[["usc","U.S. Code","titles"],["cfr","Code of Federal Regulations","titles"],["other","Other federal law","bodies of law"]];
+const OTHER_ORDER=["const","pl","pres","fr","scotus"];
+function bins(){const v=GROUPS.map(cnt).filter(n=>n>0).sort((a,b)=>a-b);if(!v.length)return[];
+ const nice=n=>{const p=10**Math.floor(Math.log10(n)),m=n/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p};
+ return[...new Set([.2,.4,.6,.8].map(q=>nice(v[Math.floor(q*(v.length-1))])))].filter(x=>x>1).sort((a,b)=>a-b)}
+async function drawLedger(){const q=$("lq").value.trim().toLowerCase(),t=bins(),max=Math.max(0,...GROUPS.map(cnt));
+ const lvl=n=>{if(!n)return-1;let i=0;while(i<t.length&&n>=t[i])i++;return t.length?Math.round(i*4/t.length):4};
+ const edges=[1,...t],lab=i=>{const lo=edges[i],hi=i+1<edges.length?edges[i+1]-1:max;return lo>=hi?fmt(lo)+(i+1<edges.length?"":"+"):`${fmt(lo)}–${fmt(hi)}`};
+ $("legend").innerHTML=max?`<span>${famSel?esc(FAM[famSel][0])+" faults":"Faults"}</span><ol>${edges.map((_,i)=>`<li><i class="h${lvl(edges[i])}"></i>${lab(i)}</li>`).join("")}</ol>`:"";
  const rk=Object.fromEntries(ranked().map((g,i)=>[g.id,i+1]));
- const rows=ranked().filter(g=>(!q||(g.label+" "+g.name+" "+g.short).toLowerCase().includes(q))&&(!c||corp(g)===c));
- let html=rows.length?"":`<tr><td colspan="5" style="color:var(--mute)">No title matches that. Clear the search or pick another body of law.</td></tr>`;
- for(const g of rows){html+=`<tr class="grp${openG===g.id?" on":""}" data-g="${esc(g.id)}" tabindex="0" aria-expanded="${openG===g.id}"><td class="rank">${rk[g.id]}</td><td><span class="nm">${esc(nameOf(g))}</span><span class="sub">${esc(citeOf(g))}</span></td><td class="n wide">${fmt(g.units)}</td><td class="n wide">${fmt(g.by_basis.proved)}</td><td class="n"><span class="big">${fmt(cnt(g))}</span></td></tr>`;
-  if(openG===g.id)html+=`<tr class="detail"><td colspan="5" id="detail">Loading its faults…</td></tr>`}
- $("lb").innerHTML=html;if(openG&&rows.some(g=>g.id===openG))fillDetail(GBY[openG])}
-async function fillDetail(g){const el=$("detail");if(!el)return;
+ const words=q.split(/\s+/).filter(Boolean),hit=g=>words.every(w=>(g.label+" "+g.name+" "+g.short+" "+(g.num??"")).toLowerCase().split(/[^a-z0-9.]+/).some(x=>x.startsWith(w)));
+ let html="",nhit=0;
+ for(const[c,title,unit]of SECT){
+  const gs=GROUPS.filter(g=>corp(g)===c).sort((a,b)=>c==="other"?OTHER_ORDER.indexOf(a.id)-OTHER_ORDER.indexOf(b.id):(a.num||0)-(b.num||0));
+  const sum=gs.reduce((n,g)=>n+cnt(g),0);
+  html+=`<div class="sect"><h2>${title}</h2><p>${fmt(gs.length)} ${unit}, ${fmt(sum)} ${famSel?esc(FAM[famSel][0].toLowerCase())+" ":""}faults</p></div><div class="grid">`;
+  for(const g of gs){const n=cnt(g),h=lvl(n),m=hit(g);if(q&&m)nhit++;
+   html+=`<button class="cell ${h<0?"z":"h"+h}${c==="other"?" oth":""}${openG===g.id?" on":""}${q&&!m?" miss":""}" data-g="${esc(g.id)}" aria-expanded="${openG===g.id}" aria-label="${esc(nameOf(g))}, ${esc(citeOf(g))}: ${fmt(n)} faults">${c==="other"?"":`<span class="no">${esc(String(g.num))}</span>`}<span class="cn">${esc(nameOf(g))}</span><span class="ct">${n?fmt(n):"None"}</span></button>`}
+  html+=`</div>`}
+ $("lmatch").textContent=q?(nhit?`${nhit} ${nhit===1?"title matches":"titles match"}.`:"No title matches that. Try a number or a word from its name."):"";
+ $("lb").innerHTML=html;
+ if(openG&&GBY[openG]){const g=GBY[openG],n=cnt(g);
+  const d=document.createElement("div");d.className="detail";d.id="detail";d.setAttribute("role","region");d.setAttribute("aria-label",nameOf(g));
+  d.innerHTML=`<div class="dh"><div><h3>${esc(nameOf(g))}</h3><p>${esc(dot(citeOf(g)))} ${fmt(n)} ${famSel?esc(FAM[famSel][0].toLowerCase())+" ":""}fault${n===1?"":"s"}${g.units?` in ${fmt(g.units)} section${g.units===1?"":"s"}, ${fmt(g.by_basis.proved)} of them proved in Lean`:""}.${rk[g.id]?` Number ${rk[g.id]} of ${Object.keys(rk).length} by faults.`:""}</p></div><button class="dx" aria-label="Close">×</button></div><div id="dbody">${n?"Loading its faults…":"No faults were found here."}</div>`;
+  $("lb").appendChild(d);placeDetail();if(n)fillDetail(g)}}
+/* Put the open title's details on the row after its tile, wherever the grid wraps. */
+function placeDetail(){const d=$("detail"),c=openG&&document.querySelector(`.cell[data-g="${CSS.escape(openG)}"]`);if(!d||!c)return;
+ const grid=c.parentElement,cells=[...grid.querySelectorAll(".cell")],i=cells.indexOf(c),cols=Math.max(1,getComputedStyle(grid).gridTemplateColumns.split(" ").length),end=cells[Math.min(cells.length-1,Math.floor(i/cols)*cols+cols-1)];
+ if(end.nextSibling!==d)end.after(d)}
+new ResizeObserver(()=>placeDetail()).observe($("lb"));
+async function fillDetail(g){const el=$("dbody");if(!el)return;
  const kinds=Object.entries(g.by_kind).filter(([k])=>!famSel||S.by_kind[k].family===famSel),kmax=Math.max(...kinds.map(([,n])=>n));
  let fs;try{fs=await faultsOf(g.id)}catch(e){el.textContent="Could not load this title's faults. Reload the page to try again.";return}
- if(!$("detail"))return;
+ if($("dbody")!==el)return;
  const pick=fs.filter(f=>!famSel||f.family===famSel).sort((a,b)=>(b.family==="logic")-(a.family==="logic")||(b.basis==="proved")-(a.basis==="proved")).slice(0,6);
  el.innerHTML=`<div class="kinds">${kinds.map(([k,n])=>`<div class="krow"><span>${esc(KIND[k]||k)}</span><span class="cite">${fmt(n)}</span><span class="bar"><i style="width:${(n/kmax*100).toFixed(1)}%"></i></span></div>`).join("")}</div>
  <strong style="font-size:15px">${famSel?"Some of its "+FAM[famSel][0].toLowerCase()+" faults":"Some of its faults, logic faults first"}</strong>
  <ul class="flist">${pick.map(f=>`<li><span class="kind ${f.family==="logic"?"logic":""}">${esc(KIND[f.kind]||f.kind)}. ${esc(BASIS[f.basis][0])}</span><span class="cite">${esc(f.citation)}</span>: ${esc(f.explanation)}${safeUrl(f.official_url)?` <a href="${esc(f.official_url)}">Official text</a>`:""}</li>`).join("")}</ul>
  <button class="go" data-web="${esc(g.id)}">Show its citations</button>`}
-function toggle(id){openG=openG===id?null:id;drawShelf();drawLedger();if(openG){const r=document.querySelector(`tr.grp[data-g="${CSS.escape(id)}"]`);if(r)r.scrollIntoView({block:"nearest",behavior:"smooth"})}}
+function toggle(id,fromShelf){openG=openG===id?null:id;drawShelf();drawLedger();const d=$("detail");if(openG&&d){const c=document.querySelector(`.cell[data-g="${CSS.escape(id)}"]`);(fromShelf?c:d).scrollIntoView({block:fromShelf?"start":"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}}
 $("fams").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;famSel=b.dataset.f;drawFams();drawShelf();drawLedger()});
-$("shelf").addEventListener("click",e=>{const b=e.target.closest(".book");if(b)toggle(b.dataset.g)});
-$("lb").addEventListener("click",e=>{const w=e.target.closest("[data-web]");if(w){pendingG=w.dataset.web;location.hash="web";return}if(e.target.closest("a"))return;const r=e.target.closest("tr.grp");if(r)toggle(r.dataset.g)});
-$("lb").addEventListener("keydown",e=>{const r=e.target.closest("tr.grp");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();toggle(r.dataset.g)}});
-["lq","lcorp"].forEach(i=>$(i).addEventListener("input",drawLedger));
+$("shelf").addEventListener("click",e=>{const b=e.target.closest(".book");if(b)toggle(b.dataset.g,true)});
+$("lb").addEventListener("click",e=>{const w=e.target.closest("[data-web]");if(w){pendingG=w.dataset.web;location.hash="web";return}if(e.target.closest("a"))return;if(e.target.closest(".dx")){const id=openG;toggle(id);const c=document.querySelector(`.cell[data-g="${CSS.escape(id)}"]`);if(c)c.focus();return}const r=e.target.closest(".cell");if(r)toggle(r.dataset.g)});
+$("lq").addEventListener("input",drawLedger);
 
 /* ---------- the arcs ---------- */
 /* Every part of federal law sits on one baseline in reading order. Each arc joins two parts that cite each other;

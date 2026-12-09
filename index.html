@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Federal law, mapped</title>
@@ -16,7 +16,7 @@
    PICTURE: the shelf (ranking) and the arcs over the green-buckram field (citations).
    COLOUR and TYPE: buckram green, foil gold for the U.S. Code, register blue for regulations, red for logic faults; Libre Caslon for citations and numbers, Public Sans (the federal typeface) for everything else.
    LAYOUT: plain masthead, full-bleed green bands for the two pictures, white ledger beneath. */
-:root{color-scheme:light dark;
+:root{color-scheme:light dark;--heat-on:light-dark(#ffffff,#0e1a15);
 --page:light-dark(#ffffff,#0e1a15);--ink:light-dark(#15201b,#e9eee9);--mute:light-dark(#56635c,#9fb0a6);--rule:light-dark(#d9ded9,#26372f);--wash:light-dark(#f1f4f1,#15231d);
 --green:#13241d;--gold:light-dark(#9a6f0e,#c49022);--blue:light-dark(#1d6fd0,#4e9ff0);--red:light-dark(#d7263d,#ff5a5f);--foil:#c49022}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -83,18 +83,39 @@ a{color:inherit}
 
 <style>
 .ledger{padding:30px max(4vw,16px) 60px;max-width:1240px}
-.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-.tools input,.tools select{height:44px;border:1px solid var(--rule);border-radius:6px;background:var(--page);padding:0 12px;font-size:16px}
-.tools input{flex:1 1 240px}
-table{width:100%;border-collapse:collapse}
-th{font-size:13px;font-weight:500;color:var(--mute);text-align:left;padding:0 12px 10px;border-bottom:1px solid var(--ink)}
-td{padding:14px 12px;border-bottom:1px solid var(--rule);vertical-align:baseline}
-tbody tr.grp{cursor:pointer}tbody tr.grp:hover td,tr.grp.on td{background:var(--wash)}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
-.rank{font-family:"Libre Caslon Text",serif;color:var(--mute);width:3ch}
-.nm{font-weight:500}.sub{display:block;color:var(--mute);font-size:14px}
-.big{font-family:"Libre Caslon Text",serif;font-size:22px}
-.detail td{background:var(--wash);padding:6px 12px 22px}
+.intro{margin:0 0 16px;color:var(--mute);max-width:70ch}
+.tools{display:flex;gap:14px 28px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px}
+.tools input{height:44px;border:1px solid var(--rule);border-radius:6px;background:var(--page);padding:0 12px;font-size:16px;flex:1 1 260px;max-width:420px}
+.legend{display:flex;align-items:flex-end;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.legend ol{display:flex;gap:3px;list-style:none;margin:0;padding:0}
+.legend li{display:flex;flex-direction:column;gap:4px;font-variant-numeric:tabular-nums lining-nums;min-width:58px}
+.legend li i{display:block;height:12px;border-radius:2px}
+#lmatch{font-size:14px;color:var(--mute);margin:10px 0 0;min-height:1.6em}
+.sect{display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin:22px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--ink)}
+.sect h2{font:400 24px/1.2 "Libre Caslon Text",Georgia,serif;margin:0}
+.sect p{margin:0;color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:3px}
+.cell{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:98px;padding:9px 10px;border:0;border-radius:3px;cursor:pointer;color:var(--ink);background:var(--page)}
+.cell .no{font:400 22px/1 "Libre Caslon Text",Georgia,serif;font-variant-numeric:lining-nums}
+.cell .cn{font-size:13px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cell.oth .cn{font-size:15px;margin-top:0;-webkit-line-clamp:3}
+.cell .ct{margin-top:auto;padding-top:8px;font:400 15px/1 "Libre Caslon Text",Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.cell.z{box-shadow:inset 0 0 0 1px var(--rule);color:var(--mute)}
+.h0{background:light-dark(color-mix(in srgb,#d7263d 10%,#ffffff),color-mix(in srgb,#ff5a5f 18%,#0e1a15))}
+.h1{background:light-dark(color-mix(in srgb,#d7263d 24%,#ffffff),color-mix(in srgb,#ff5a5f 30%,#0e1a15))}
+.h2{background:light-dark(color-mix(in srgb,#d7263d 42%,#ffffff),color-mix(in srgb,#ff5a5f 44%,#0e1a15))}
+.h3{background:light-dark(color-mix(in srgb,#d7263d 66%,#ffffff),color-mix(in srgb,#ff5a5f 66%,#0e1a15))}
+.h4{background:var(--red);color:var(--heat-on)}
+.cell:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.cell.on{box-shadow:inset 0 0 0 3px var(--ink)}
+.cell.h4:hover,.cell.h4.on{box-shadow:inset 0 0 0 3px var(--heat-on)}
+.cell.miss{opacity:.18}
+.detail{grid-column:1/-1;background:var(--wash);border-top:2px solid var(--ink);padding:16px 18px 22px;margin:5px 0 8px}
+.dh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.dh h3{font:400 26px/1.15 "Libre Caslon Text",Georgia,serif;margin:0}
+.dh p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.dx{flex:none;width:44px;height:44px;border:0;background:none;font-size:24px;cursor:pointer;color:var(--mute)}
+@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.cell{min-height:92px;padding:8px}.cell .no{font-size:20px}}
 .kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:2px 28px;margin:8px 0 18px}
 .krow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px}
 .krow .bar{grid-column:1/-1;height:4px;background:var(--rule);border-radius:2px}
@@ -105,14 +126,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums lining-nums;white-s
 .kind.logic{color:var(--red)}
 .go{height:44px;padding:0 18px;border-radius:6px;border:0;background:var(--green);color:#f3e7c4;font-weight:500;cursor:pointer}
 .small{font-size:13px;color:var(--mute);margin:14px 0 0;max-width:80ch}
-@media(max-width:640px){.wide{display:none}td{padding:12px 8px}}
 </style>
-  <section class="ledger">
+  <section class="ledger" aria-label="Every title of law and its faults">
+    <p class="intro">Every title, in numerical order. Darker means more faults. Pick one to read them.</p>
     <div class="tools">
-      <input id="lq" type="search" placeholder="Search titles, e.g. Internal Revenue" aria-label="Search titles">
-      <select id="lcorp" aria-label="Body of law"><option value="">All bodies of law</option><option value="usc">U.S. Code</option><option value="cfr">Code of Federal Regulations</option><option value="other">Everything else</option></select>
+      <input id="lq" type="search" placeholder="Find a title, e.g. Internal Revenue or 42" aria-label="Find a title" autocomplete="off">
+      <div class="legend" id="legend"></div>
     </div>
-    <div class="scroll"><table><thead><tr><th>Rank</th><th>Title or body of law</th><th class="n wide">Sections with faults</th><th class="n wide">Proved in Lean</th><th class="n" id="th-count">Faults</th></tr></thead><tbody id="lb"></tbody></table></div>
+    <p id="lmatch" aria-live="polite"></p>
+    <div id="lb"></div>
     <p class="small">Counts are raw totals, so large titles rank high partly because they are large. Lexifina's own explorer traces faults to the law, rule or document that introduced them, but that tracing is not in its public-domain release, so this site does not yet rank the laws that caused faults.</p>
   </section>
 </main>

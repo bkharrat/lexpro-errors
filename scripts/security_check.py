@@ -60,7 +60,8 @@ HOOK = "window.__t={get V(){return V},selectNode,selectArc,openTitle,search};"
 DRIVE = """async()=>{
  const wait=ms=>new Promise(r=>setTimeout(r,ms));const {selectNode,selectArc,openTitle,search}=window.__t;const V=new Proxy({},{get:(_,k)=>window.__t.V[k]});
  document.querySelectorAll('.chip,[data-fam]').forEach(b=>b.click());await wait(200);
- for(const r of [...document.querySelectorAll('tr.grp')].slice(0,12)){r.click();await wait(250)}
+ for(const r of [...document.querySelectorAll('.cell:not(.z)')].slice(0,12)){r.click();await wait(250)}
+ const lq=document.getElementById('lq');for(const t of ['tax','<img src=x onerror=window.__pwned=1>','42']){lq.value=t;lq.dispatchEvent(new Event('input'));await wait(150)}
  location.hash='web';await wait(1500);
  for(let i=0;i<V.nodes.length;i+=9){selectNode(i);await wait(40)}
  for(let k=V.arcs.length-1;k>V.arcs.length-25&&k>=0;k--){selectArc(k);await wait(250)}
@@ -112,7 +113,7 @@ async def main():
         errs2 = []; pg.on("pageerror", lambda e: errs2.append(str(e)))
         ext = []; pg.on("request", lambda q: ext.append(q.url) if not q.url.startswith("http://127.0.0.1") else None)
         await pg.goto(f"http://127.0.0.1:{s.server_address[1]}/index.html"); await pg.wait_for_timeout(1200)
-        await pg.evaluate("async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));document.querySelector('tr.grp').click();await w(600);document.querySelector('#detail .go').click();await w(1800);document.querySelector('#insp-body [data-pick]').click();await w(700);document.querySelector('#insp-body [data-open]').click();await w(1500);const q=document.getElementById('wq');q.value='17 U.S.C. 115';q.dispatchEvent(new Event('input'));await w(600);document.querySelector('#wres button').click();await w(1500);location.hash='about';await w(300)}")
+        await pg.evaluate("async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));document.querySelector('.cell.h4').click();await w(600);document.querySelector('#detail .go').click();await w(1800);document.querySelector('#insp-body [data-pick]').click();await w(700);document.querySelector('#insp-body [data-open]').click();await w(1500);const q=document.getElementById('wq');q.value='17 U.S.C. 115';q.dispatchEvent(new Event('input'));await w(600);document.querySelector('#wres button').click();await w(1500);location.hash='about';await w(300)}")
         fonts = await pg.evaluate("document.fonts.check('16px \"Libre Caslon Text\"')&&document.fonts.check('16px \"Public Sans\"')")
         print(f"policy on: violations {len(viol)}, page errors {len(errs2)}, requests to other hosts {len(ext)}, fonts loaded {fonts}")
         if viol: bad.append("policy violation: " + viol[0][:200])

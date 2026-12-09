@@ -1,6 +1,6 @@
 # Security
 
-This is a static site: one HTML page, one script, three font files and JSON data. It has no server code, no accounts, no forms, no cookies and no storage, and it loads nothing from any other host.
+This is a static site: one HTML page, one script, three font files and JSON data. It has no server code, no accounts, no forms, no cookies and no storage, and the only thing it loads from another host is Cloudflare's analytics script (see below).
 
 What protects readers:
 
@@ -15,4 +15,4 @@ The site is hosted on Cloudflare Pages, which sends the headers in `_headers`: t
 
 To report a problem, use "Report a vulnerability" under the repository's Security tab, or open an issue if it is not sensitive.
 
-Cloudflare adds its Web Analytics script to pages served on the custom domain. The content security policy blocks it, so it never runs and sends nothing.
+Visitor counts come from Cloudflare Web Analytics, which Cloudflare adds to pages on faultsinthelaw.org. It sets no cookies and does not track individual visitors. The content security policy allows that one script, and only from `https://static.cloudflareinsights.com/beacon.min.js/`; it reports back to the site's own address, which `connect-src 'self'` already allows. No other outside script can run.
