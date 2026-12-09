@@ -6,16 +6,17 @@ In December 2026, Lexifina encoded all federal law in force (the Constitution, t
 
 This project turns that data into something anyone can explore. It has two views:
 
-- **Laws that broke laws.** A leaderboard of the laws that left the most errors behind, shown as a shelf of bound volumes, with a searchable table that lists each law's errors.
-- **The web.** A 3D map of federal law you can spin, drag and zoom. You can switch between titles and individual sections, show only the errors, and click any point to see what it cites, what cites it, and what is wrong with it.
+- **Where the faults are.** Titles and bodies of law ranked by the faults found in them, filterable by family, shown as a shelf of bound volumes above a table you can open to read each title's faults.
+- **The web.** A 3D map you can spin, drag and zoom. Titles are joined where a fault in one names a provision in another. Open a title to see its sections, and click any section to read its faults, with the quoted words, how each was found, and a link to the official text.
+- **About the data.** The source, what each kind of evidence means, and what is missing.
 
 ## Status
 
-This is a design prototype. **All law names, counts and links in the page are sample data**, except the headline figure of 2,365 confirmed errors, which comes from Lexifina's published results.
+All figures come from Lexifina's published results at lean-us-law commit 715f0c4 (8 December 2026): 65,288 faults, 1,516 of them logic faults. The build script checks every count against Lexifina's own summary. The ranking of laws that introduced faults is not here yet, because that tracing isn't in Lexifina's public-domain release.
 
 ## Run it
 
-It is a single static page with no build step. Open `index.html` in a browser, or serve the folder:
+The page loads its data from `site-data/`, so serve the folder:
 
 ```
 python3 -m http.server
@@ -23,12 +24,19 @@ python3 -m http.server
 
 Then visit http://localhost:8000. The 3D view uses [3d-force-graph](https://github.com/vasturiano/3d-force-graph), loaded from jsDelivr.
 
+## Rebuild the data
+
+```
+bash scripts/fetch-data.sh      # downloads Lexifina's results, pinned to one commit
+python3 scripts/build_data.py   # writes site-data/, checking every count
+```
+
 ## Next steps
 
-1. Load Lexifina's fault list (`results/` in their repo) in place of the sample errors.
-2. Export the section-to-section reference graph from their Lean encoding, or from the official U.S. Code and CFR XML, and precompute a layout so all 300,000 sections can be drawn smoothly.
-3. Build the leaderboard from each error's traced amendment, and label every error by how it was confirmed: proved in Lean, found by script, or found by reading.
-4. Add a way for readers to report a finding they think is wrong.
+1. Rank the laws that introduced faults, once that tracing is available under an open licence.
+2. Add the full web of working cross-references from the official U.S. Code and CFR XML.
+3. Add a way for readers to report a finding they think is wrong.
+4. Host it on GitHub Pages.
 
 ## Credits
 

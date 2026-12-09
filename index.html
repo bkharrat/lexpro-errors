@@ -4,23 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Federal law, mapped</title>
-<meta name="claude:search" content="A prototype site that maps errors in US federal law. The first tab shows the laws that broke the most other provisions as a shelf of bound law volumes above a ruled ledger; the second is a 3D web of titles and sections on a deep green field that you can spin, drag, zoom and click through. Feels like a law library crossed with a star chart, a legal citation network explorer. Uses sample data.">
+<meta name="claude:search" content="An open-source site that maps the faults Lexifina found by writing US federal law in Lean. One tab ranks titles of law by the faults found in them, as a shelf of bound volumes above a ruled table you can filter and open; the other is a 3D web of titles and sections on a deep green field that you spin, drag, zoom and click to read each fault. Like a law library crossed with a star chart, a legal citation network explorer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a law library's reference desk: exact, quiet, a little grand.
-   IDEA: bound volumes of the U.S. Code; laws as spines on a shelf, the Code as a constellation.
-   PICTURE: the shelf (leaderboard) and the green-buckram star field (the web).
-   COLOUR and TYPE: buckram green, foil gold for the U.S. Code, register blue for regulations, spine red for errors; Libre Caslon for citations and numbers, Public Sans (the federal typeface) for everything else.
+   IDEA: bound volumes of the U.S. Code; titles as spines on a shelf, the law as a constellation.
+   PICTURE: the shelf (ranking) and the green-buckram star field (the web).
+   COLOUR and TYPE: buckram green, foil gold for the U.S. Code, register blue for regulations, red for logic faults; Libre Caslon for citations and numbers, Public Sans (the federal typeface) for everything else.
    LAYOUT: plain masthead, full-bleed green bands for the two pictures, white ledger beneath. */
 :root{color-scheme:light dark;
 --page:light-dark(#ffffff,#0e1a15);--ink:light-dark(#15201b,#e9eee9);--mute:light-dark(#56635c,#9fb0a6);--rule:light-dark(#d9ded9,#26372f);--wash:light-dark(#f1f4f1,#15231d);
---green:#13241d;--spine:#24463a;--gold:light-dark(#9a6f0e,#c49022);--blue:light-dark(#1d6fd0,#4e9ff0);--red:light-dark(#d7263d,#ff5a5f);--foil:#c49022}
+--green:#13241d;--gold:light-dark(#9a6f0e,#c49022);--blue:light-dark(#1d6fd0,#4e9ff0);--red:light-dark(#d7263d,#ff5a5f);--foil:#c49022}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.6 "Public Sans",system-ui,sans-serif;overflow-x:clip}
 .cite,.serif{font-family:"Libre Caslon Text",Georgia,serif}
 button,input,select{font:inherit;color:inherit}
+a{color:inherit}
 :focus-visible{outline:2px solid var(--foil);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -34,39 +35,43 @@ button,input,select{font:inherit;color:inherit}
 .tabs{display:flex;gap:22px;margin-left:auto}
 .tabs a{color:var(--mute);text-decoration:none;padding:6px 0 14px;font-weight:500;border-bottom:2px solid transparent;min-height:44px;display:flex;align-items:center}
 .tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
-@media(max-width:560px){.tabs{margin-left:0}}
+@media(max-width:560px){.tabs{margin-left:0;gap:16px}.tabs a{font-size:15px}}
 </style>
 <header class="mast">
   <p class="mark"><b>§</b> Federal law, mapped</p>
-  <nav class="tabs" aria-label="Views"><a href="#leaderboard" id="t-leaderboard">Laws that broke laws</a><a href="#web" id="t-web">The web</a></nav>
+  <nav class="tabs" aria-label="Views"><a href="#titles" id="t-titles">Where the faults are</a><a href="#web" id="t-web">The web</a><a href="#about" id="t-about">About the data</a></nav>
 </header>
 
 <style>
 .lede{padding:clamp(28px,4vw,56px) max(4vw,16px) 30px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px 56px;align-items:end}
 @media(max-width:820px){.lede{grid-template-columns:1fr}}
-.lede h1{font-family:"Libre Caslon Text",serif;font-weight:400;font-size:clamp(30px,4.4vw,50px);line-height:1.08;margin:0;max-width:20ch;text-wrap:balance;letter-spacing:-.015em}
+.lede h1{font-family:"Libre Caslon Text",serif;font-weight:400;font-size:clamp(30px,4.4vw,50px);line-height:1.08;margin:0;max-width:21ch;text-wrap:balance;letter-spacing:-.015em}
 .lede p{margin:0;max-width:52ch;color:var(--mute);font-size:17px}
+.fams{display:flex;gap:6px;flex-wrap:wrap;padding:0 max(4vw,16px) 18px}
+.fams button{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--rule);background:var(--page);cursor:pointer;font-size:15px}
+.fams button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#f3e7c4}
 .shelf{background:var(--green);padding:28px max(4vw,16px) 0;position:relative}
-.shelf .row{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:0;min-height:330px}
-.book{flex:1 1 0;min-width:54px;scroll-snap-align:start;border:0;padding:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;transition:transform .18s ease}
+.shelf .row{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;min-height:330px}
+.book{flex:1 1 0;min-width:56px;scroll-snap-align:start;border:0;padding:0;background:none;cursor:pointer;display:flex;flex-direction:column;transition:transform .18s ease}
 .book .body{position:relative;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#1c382d 0,#2d5747 18%,#24463a 55%,#1a3328 100%);display:flex;flex-direction:column;align-items:center;padding:8px 0 10px;overflow:hidden}
 .book .foil{width:100%;background:#7a1c24;padding:6px 2px 5px;text-align:center;border-top:1px solid #c49022;border-bottom:1px solid #c49022}
-.book .foil b{display:block;font-family:"Libre Caslon Text",serif;color:#f3d58a;font-size:20px;line-height:1}
-.book .foil span{display:block;color:#e6c46d;font-size:11px;margin-top:2px}
+.book .foil b{display:block;font-family:"Libre Caslon Text",serif;color:#f3d58a;font-size:17px;line-height:1.1}
+.book .foil span{display:block;color:#e6c46d;font-size:11px;margin-top:2px;white-space:nowrap}
 .book .t{writing-mode:vertical-rl;transform:rotate(180deg);color:#e7dcc0;font-family:"Libre Caslon Text",serif;font-size:13px;line-height:1.2;margin-top:10px;max-height:calc(100% - 70px);overflow:hidden;text-align:left}
 .book .band{position:absolute;left:0;right:0;height:2px;background:#c49022;opacity:.7}
 .book:hover,.book.on{transform:translateY(-10px)}
 .book.on .body{outline:2px solid #f3d58a;outline-offset:2px}
 .plank{height:14px;background:#0b1712;border-top:3px solid #3a2a12;margin:0 calc(-1*max(4vw,16px))}
-.shelf .note{position:absolute;right:max(4vw,16px);top:12px;color:#9fb0a6;font-size:13px;margin:0}
+.shelf .note{position:absolute;right:max(4vw,16px);top:10px;color:#9fb0a6;font-size:13px;margin:0}
 </style>
-<main id="v-leaderboard" hidden>
+<main id="v-titles" hidden>
   <section class="lede">
-    <h1>2,365 confirmed errors sit in federal law today. Most were left there by later laws.</h1>
-    <p>Every law that amends the U.S. Code can break something it never mentions. Each volume below is one law, its height set by how many errors it left behind. Pick one to see what it broke.</p>
+    <h1 id="headline">Writing federal law in Lean turned up faults in it.</h1>
+    <p id="lede-p">Loading the figures from Lexifina's published results.</p>
   </section>
-  <section class="shelf" aria-label="Laws ranked by errors left behind">
-    <p class="note">Sample laws for design</p>
+  <div class="fams" role="group" aria-label="Kind of fault" id="fams"></div>
+  <section class="shelf" aria-label="Titles of law ranked by faults found">
+    <p class="note" id="shelf-note"></p>
     <div class="row" id="shelf"></div>
     <div class="plank"></div>
   </section>
@@ -79,30 +84,31 @@ button,input,select{font:inherit;color:inherit}
 table{width:100%;border-collapse:collapse}
 th{font-size:13px;font-weight:500;color:var(--mute);text-align:left;padding:0 12px 10px;border-bottom:1px solid var(--ink)}
 td{padding:14px 12px;border-bottom:1px solid var(--rule);vertical-align:baseline}
-tbody tr.law{cursor:pointer}tbody tr.law:hover td{background:var(--wash)}
-tr.law.on td{background:var(--wash)}
+tbody tr.grp{cursor:pointer}tbody tr.grp:hover td,tr.grp.on td{background:var(--wash)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
 .rank{font-family:"Libre Caslon Text",serif;color:var(--mute);width:3ch}
-.nm{font-weight:500}.pl{display:block;color:var(--mute);font-size:14px}
-.big{font-family:"Libre Caslon Text",serif;font-size:22px;color:var(--red)}
-.detail td{background:var(--wash);padding:4px 12px 20px}
-.detail ul{margin:6px 0 14px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 28px}
-.detail li{padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px}
-.detail .cite{font-size:15px}
-.kind{color:var(--red);font-size:13px;display:block}
+.nm{font-weight:500}.sub{display:block;color:var(--mute);font-size:14px}
+.big{font-family:"Libre Caslon Text",serif;font-size:22px}
+.detail td{background:var(--wash);padding:6px 12px 22px}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:2px 28px;margin:8px 0 18px}
+.krow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.krow .bar{grid-column:1/-1;height:4px;background:var(--rule);border-radius:2px}
+.krow .bar i{display:block;height:100%;background:var(--ink);border-radius:2px}
+.flist{list-style:none;margin:6px 0 16px;padding:0}
+.flist li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.kind{font-size:13px;display:block;color:var(--mute)}
+.kind.logic{color:var(--red)}
 .go{height:44px;padding:0 18px;border-radius:6px;border:0;background:var(--green);color:#f3e7c4;font-weight:500;cursor:pointer}
-.sample{font-size:13px;color:var(--mute);margin:14px 0 0}
-.yr{display:none}
-@media(max-width:640px){.wide{display:none}.yr{display:inline}td{padding:12px 8px}.tabs{gap:16px}.tabs a{font-size:15px}}
+.small{font-size:13px;color:var(--mute);margin:14px 0 0;max-width:80ch}
+@media(max-width:640px){.wide{display:none}td{padding:12px 8px}}
 </style>
   <section class="ledger">
     <div class="tools">
-      <input id="lq" type="search" placeholder="Search by name or public law number" aria-label="Search laws">
-      <select id="ldec" aria-label="Decade"><option value="">All decades</option><option value="199">1990s</option><option value="200">2000s</option><option value="201">2010s</option><option value="202">2020s</option></select>
-      <select id="lsort" aria-label="Sort by"><option value="errors">Most errors</option><option value="touched">Most sections touched</option><option value="year">Newest first</option></select>
+      <input id="lq" type="search" placeholder="Search titles, e.g. Internal Revenue" aria-label="Search titles">
+      <select id="lcorp" aria-label="Body of law"><option value="">All bodies of law</option><option value="usc">U.S. Code</option><option value="cfr">Code of Federal Regulations</option><option value="other">Everything else</option></select>
     </div>
-    <div class="scroll"><table class="stack"><thead><tr><th>Rank</th><th>Law</th><th class="n wide">Enacted</th><th class="n wide">Sections touched</th><th class="n">Errors left behind</th></tr></thead><tbody id="lb"></tbody></table></div>
-    <p class="sample">Law names and counts are sample data. The 2,365 figure is Lexifina's published count of errors confirmed on a second reading.</p>
+    <div class="scroll"><table><thead><tr><th>Rank</th><th>Title or body of law</th><th class="n wide">Sections with faults</th><th class="n wide">Proved in Lean</th><th class="n" id="th-count">Faults</th></tr></thead><tbody id="lb"></tbody></table></div>
+    <p class="small">Counts are raw totals, so large titles rank high partly because they are large. Lexifina's own explorer traces faults to the law, rule or document that introduced them, but that tracing is not in its public-domain release, so this site does not yet rank the laws that caused faults.</p>
   </section>
 </main>
 
@@ -111,46 +117,56 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums lining-nums;white-s
 #graph{position:absolute;inset:0}
 #labels{position:absolute;inset:0;pointer-events:none;z-index:1}
 #labels span{position:absolute;left:0;top:0;font-family:"Libre Caslon Text",serif;font-size:13px;color:#eef2ea;white-space:nowrap;text-shadow:0 1px 3px #0b1712,0 0 8px #0b1712}
-#labels span i{font-style:normal;color:#9fb0a6;font-family:"Public Sans";font-size:12px;margin-left:6px}
-.find{position:absolute;top:16px;left:16px;z-index:3;width:min(340px,calc(100% - 32px))}
+.find{position:absolute;top:16px;left:16px;z-index:3;width:min(360px,calc(100% - 32px))}
 .find input{width:100%;height:46px;border-radius:8px;border:1px solid #2f4d40;background:#0f1e18;color:#eef2ea;padding:0 14px;font-size:16px}
 .find input::placeholder{color:#7f9488}
-.key{position:absolute;left:16px;top:72px;z-index:3;color:#c8d3cb;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.find ul{list-style:none;margin:4px 0 0;padding:4px;background:#0f1e18;border:1px solid #2f4d40;border-radius:8px;max-height:260px;overflow:auto}
+.find li button{width:100%;text-align:left;background:none;border:0;color:#eef2ea;padding:8px 10px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;min-height:40px}
+.find li button:hover,.find li button:focus-visible{background:#1c3329}
+.find li small{color:#9fb0a6}
+.key{position:absolute;left:16px;top:72px;z-index:2;color:#c8d3cb;font-size:13px;display:flex;flex-direction:column;gap:4px;max-width:260px}
 .key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.key .ln{display:inline-block;width:14px;height:2px;background:#e9dcb4;margin-right:8px;vertical-align:3px}
+.where{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:2;color:#eef2ea;font-family:"Libre Caslon Text",serif;font-size:18px;text-align:center;pointer-events:none;max-width:40%}
 .dock{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;display:flex;gap:4px;padding:5px;border-radius:12px;background:#0f1e18;border:1px solid #2f4d40;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
 .dock button{height:40px;min-width:40px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#dfe7e1;cursor:pointer;font-size:14px}
 .dock button:hover{background:#1c3329}
 .dock button[aria-pressed=true]{background:#e9dcb4;color:#13241d}
 .dock .sep{width:1px;background:#2f4d40;margin:6px 4px}
 .help{position:absolute;right:16px;bottom:22px;z-index:2;color:#7f9488;font-size:12px;text-align:right;max-width:200px}
-.insp{position:absolute;top:16px;right:16px;bottom:84px;width:min(340px,calc(100% - 32px));z-index:4;background:var(--page);color:var(--ink);border-radius:10px;padding:22px;overflow:auto;transform:translateX(calc(100% + 24px));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#c8d3cb;z-index:2;pointer-events:none}
+.insp{position:absolute;top:16px;right:16px;bottom:84px;width:min(380px,calc(100% - 32px));z-index:4;background:var(--page);color:var(--ink);border-radius:10px;padding:22px;overflow:auto;transform:translateX(calc(100% + 24px));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .insp.open{transform:none}
 .insp .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mute)}
-.insp h2{font-family:"Libre Caslon Text",serif;font-weight:400;font-size:28px;line-height:1.1;margin:0 30px 4px 0}
-.insp .sub{color:var(--mute);margin:0 0 16px;font-size:15px}
-.insp dl{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 18px;border-top:1px solid var(--rule)}
+.insp h2{font-family:"Libre Caslon Text",serif;font-weight:400;font-size:26px;line-height:1.12;margin:0 30px 4px 0}
+.insp .sub2{color:var(--mute);margin:0 0 14px;font-size:15px}
+.insp dl{display:grid;grid-template-columns:1fr 1fr;margin:0 0 16px;border-top:1px solid var(--rule)}
 .insp dl div{padding:10px 0;border-bottom:1px solid var(--rule)}
-.insp dt{font-size:13px;color:var(--mute)}.insp dd{margin:0;font-family:"Libre Caslon Text",serif;font-size:24px}
+.insp dt{font-size:13px;color:var(--mute)}.insp dd{margin:0;font-family:"Libre Caslon Text",serif;font-size:22px}
 .insp h3{font-size:14px;font-weight:600;margin:16px 0 4px}
 .insp ul{list-style:none;margin:0;padding:0}
-.insp li{border-bottom:1px solid var(--rule)}
-.insp li button{width:100%;text-align:left;background:none;border:0;padding:10px 0;display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:15px;min-height:44px}
-.insp li button:hover .cite{text-decoration:underline}
-.insp .errbox{border-left:3px solid var(--red);padding:2px 0 2px 12px;margin:8px 0}
-.insp .errbox p{margin:2px 0;font-size:14px;color:var(--mute)}
-.insp .act{margin-top:16px;height:44px;padding:0 16px;border-radius:6px;border:0;background:var(--green);color:#f3e7c4;font-weight:500;cursor:pointer}
-@media(max-width:700px){.key,.help{display:none}.insp{top:auto;bottom:84px;height:52%;width:calc(100% - 32px)}.insp:not(.open){transform:translateY(120%)}}
+.insp li.lk{border-bottom:1px solid var(--rule)}
+.insp li.lk button{width:100%;text-align:left;background:none;border:0;padding:10px 0;display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:15px;min-height:44px}
+.fault{border-left:3px solid var(--rule);padding:4px 0 4px 12px;margin:12px 0}
+.fault.logic{border-color:var(--red)}
+.fault p{margin:3px 0;font-size:14px}
+.fault .q{font-family:"Libre Caslon Text",serif;font-size:14px;color:var(--mute)}
+.fault .meta{font-size:13px;color:var(--mute)}
+.insp .act{margin-top:14px;height:44px;padding:0 16px;border-radius:6px;border:0;background:var(--green);color:#f3e7c4;font-weight:500;cursor:pointer}
+.insp .more{margin-top:8px;height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--rule);background:var(--page);cursor:pointer}
+@media(max-width:700px){.key,.help{display:none}.where{top:70px;max-width:80%}.insp{top:auto;bottom:84px;height:55%;width:calc(100% - 32px)}.insp:not(.open){transform:translateY(120%)}}
 </style>
 <section id="v-web" hidden>
   <div class="stage">
     <div id="graph"></div>
     <div id="labels"></div>
-    <div class="find"><input id="wq" type="search" placeholder="Find 42 U.S.C. 1395x or a title" aria-label="Find a title or section"></div>
-    <div class="key"><span><i style="background:#c49022"></i>U.S. Code</span><span><i style="background:#4e9ff0"></i>Federal regulations</span><span><i style="background:#ff5a5f"></i>Confirmed error</span><span style="color:#7f9488;margin-top:4px">Sample data for design</span></div>
+    <div class="busy" id="busy" hidden></div>
+    <p class="where" id="where"></p>
+    <div class="find"><input id="wq" type="search" placeholder="Find a section, e.g. 26 CFR 1.6038-2" aria-label="Find a title or section" autocomplete="off"><ul id="wres" hidden></ul></div>
+    <div class="key" id="key"></div>
     <div class="dock" role="toolbar" aria-label="Graph controls">
-      <button id="b-titles" aria-pressed="true">Titles</button><button id="b-sections" aria-pressed="false">Sections</button>
-      <span class="sep"></span>
-      <button id="b-err" aria-pressed="false">Errors only</button>
+      <button id="b-titles" aria-pressed="true">All titles</button>
+      <button id="b-logic" aria-pressed="false" hidden>Logic faults only</button>
       <span class="sep"></span>
       <button id="b-out" aria-label="Zoom out">−</button><button id="b-in" aria-label="Zoom in">+</button><button id="b-spin" aria-pressed="true">Spin</button><button id="b-reset">Reset</button>
     </div>
@@ -159,124 +175,181 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums lining-nums;white-s
   </div>
 </section>
 
+<style>
+.about{padding:clamp(28px,4vw,56px) max(4vw,16px) 70px;max-width:760px}
+.about h1{font-family:"Libre Caslon Text",serif;font-weight:400;font-size:clamp(28px,3.6vw,40px);line-height:1.1;margin:0 0 18px}
+.about h2{font-size:18px;margin:30px 0 6px}
+.about p,.about li{font-size:17px}
+.about table{margin:10px 0}
+.about td,.about th{padding:8px 10px}
+</style>
+<main id="v-about" class="about" hidden>
+  <h1>About the data</h1>
+  <p>Every fault on this site comes from Lexifina's <a href="https://github.com/lexifina/lean-us-law">lean-us-law</a> project, which wrote the federal law of the United States in force in Lean 4, a language whose proof checker can test what the text says about itself. Lexifina dedicated the data to the public domain (CC0 1.0). This site is not made by Lexifina.</p>
+  <p id="about-source"></p>
+  <h2>How each fault is known</h2>
+  <table><tbody id="about-basis"></tbody></table>
+  <p>A proof shows that the text, as it was read, breaks a rule about its own structure: a cited section is absent from its title's index, say. It does not show what the law means. A fault found in reading looked at one section at a time, so an undefined term may be defined elsewhere in its chapter, and a few are judgment calls. Each fault quotes the words it rests on and links to the official text so you can check it.</p>
+  <h2>The five families</h2>
+  <table><tbody id="about-fam"></tbody></table>
+  <h2>What the lines in the web mean</h2>
+  <p>A line joins two titles, or two sections, when a fault Lexifina recorded in one names a provision in the other: a citation that fails, or a definition that conflicts with another. It is not the full web of working cross-references, which Lexifina's build checks (over 1.2 million of them) but does not publish as a table.</p>
+  <h2>What is not here yet</h2>
+  <p>Lexifina's own explorer traces faults to the law, rule or document that introduced them. That tracing is not part of the public-domain release, so this site leaves it out until it is.</p>
+  <h2>Code</h2>
+  <p>The site and the script that builds its data are open source: <a href="https://github.com/bkharrat/lexpro-errors">github.com/bkharrat/lexpro-errors</a>.</p>
+</main>
+
 <script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1.79.1/dist/3d-force-graph.min.js"></script>
 <script>
 {
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
-let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(rnd()*a.length)];
-const TITLES=[["USC 26","Internal Revenue",9],["USC 42","Public Health and Welfare",10],["USC 10","Armed Forces",6],["USC 15","Commerce and Trade",5],["USC 16","Conservation",5],["USC 54","National Park Service",3],["USC 7","Agriculture",5],["USC 21","Food and Drugs",3],["USC 18","Crimes",3],["USC 20","Education",4],["USC 12","Banks and Banking",4],["USC 5","Government Organization",4],["CFR 40","Protection of Environment",9],["CFR 21","Food and Drugs",6],["CFR 26","Internal Revenue",7],["CFR 42","Public Health",6],["CFR 49","Transportation",7],["CFR 7","Agriculture",7],["CFR 12","Banks and Banking",5],["CFR 34","Education",3]];
-const PAIRS=[["USC 26","CFR 26"],["USC 42","CFR 42"],["USC 21","CFR 21"],["USC 7","CFR 7"],["USC 12","CFR 12"],["USC 20","CFR 34"],["USC 42","USC 26"],["USC 42","CFR 40"],["USC 16","USC 54"],["USC 15","CFR 49"],["USC 5","USC 42"],["USC 5","USC 10"],["USC 10","USC 42"],["USC 18","USC 21"],["USC 7","USC 16"],["USC 12","USC 15"],["CFR 40","CFR 49"],["USC 20","USC 42"],["CFR 21","CFR 7"],["USC 54","CFR 40"],["USC 5","USC 26"]];
-const LAWS=[
- {id:"L1",name:"National Park Service recodification",pl:"Pub. L. 113-287",year:2014,titles:["USC 16","USC 54"]},
- {id:"L2",name:"Health Coverage Reform Act",pl:"Pub. L. 1xx-148",year:2010,titles:["USC 42","USC 26","CFR 42"]},
- {id:"L3",name:"Tax Simplification Act",pl:"Pub. L. 1xx-97",year:2017,titles:["USC 26","CFR 26"]},
- {id:"L4",name:"Farm and Nutrition Act",pl:"Pub. L. 1xx-334",year:2018,titles:["USC 7","CFR 7","USC 21"]},
- {id:"L5",name:"Clean Air Amendments",pl:"Pub. L. 1xx-549",year:1990,titles:["CFR 40","USC 42"]},
- {id:"L6",name:"Financial Reform Act",pl:"Pub. L. 1xx-203",year:2010,titles:["USC 12","USC 15","CFR 12"]},
- {id:"L7",name:"Defense Authorization Act",pl:"Pub. L. 1xx-81",year:2022,titles:["USC 10","USC 5"]},
- {id:"L8",name:"Education Access Act",pl:"Pub. L. 1xx-95",year:2015,titles:["USC 20","CFR 34"]},
- {id:"L9",name:"Highway Safety Act",pl:"Pub. L. 1xx-58",year:2021,titles:["CFR 49","USC 15"]},
- {id:"L10",name:"Drug Labeling Act",pl:"Pub. L. 1xx-115",year:1997,titles:["USC 21","CFR 21"]},
- {id:"L11",name:"Criminal Code Cleanup Act",pl:"Pub. L. 1xx-294",year:2004,titles:["USC 18"]},
- {id:"L12",name:"Agency Reorganization Act",pl:"Pub. L. 1xx-296",year:2002,titles:["USC 5","USC 42","USC 10"]}];
-const KINDS=["Conflicting figures","Conflicting rules","Circular definition","Duplicate number"];
-const T=TITLES.map(t=>({id:t[0],name:t[1],w:t[2],cfr:t[0].startsWith("CFR"),kind:"title"}));
-const sections=[],seen=new Set();
-T.forEach(t=>{for(let i=0;i<t.w*40;i++){const num=t.cfr?`${100+Math.floor(rnd()*900)}.${1+Math.floor(rnd()*40)}`:`${1+Math.floor(rnd()*2000)}`;let id=`${t.id.split(" ")[1]} ${t.cfr?"C.F.R.":"U.S.C."} ${num}`;while(seen.has(id))id+="a";seen.add(id);sections.push({id,title:t.id,cfr:t.cfr,kind:"section",errs:[]})}});
-const byTitle={};sections.forEach(s=>(byTitle[s.title]??=[]).push(s));const sById=Object.fromEntries(sections.map(s=>[s.id,s]));
-const slinks=[];sections.forEach(s=>{for(let k=0;k<2;k++)slinks.push({source:s.id,target:pick(byTitle[s.title]).id})});
-PAIRS.forEach(([a,b])=>{for(let k=0;k<35;k++)slinks.push({source:pick(byTitle[a]).id,target:pick(byTitle[b]).id})});
-const lawFor=title=>{const c=LAWS.filter(x=>x.titles.includes(title));return c.length?pick(c).id:null};
-slinks.forEach(l=>{if(rnd()<0.03){l.broken=true;l.law=lawFor(sById[l.source].title);sById[l.source].errs.push({kind:"Broken reference",law:l.law,to:l.target,how:"proved in Lean"})}});
-sections.forEach(s=>{if(rnd()<0.025)s.errs.push({kind:pick(KINDS),law:lawFor(s.title),how:"found by reading, confirmed on a second reading"})});
-LAWS.forEach(L=>{L.errs=[];sections.forEach(s=>s.errs.forEach(e=>{if(e.law===L.id)L.errs.push({s:s.id,...e})}));L.errors=L.errs.length;L.touched=new Set(L.errs.map(e=>e.s)).size*37+L.titles.length*120});
-LAWS[0].errors+=40;
-const agg={};slinks.forEach(l=>{const a=sById[l.source].title,b=sById[l.target].title;if(a!==b){const k=[a,b].sort().join("|");agg[k]=(agg[k]||0)+1}});
-const tLinks=Object.entries(agg).map(([k,v])=>{const[a,b]=k.split("|");return{source:a,target:b,v}});
-T.forEach(t=>t.err=byTitle[t.id].reduce((n,s)=>n+s.errs.length,0));
-const titleName=id=>T.find(t=>t.id===id).name;
-const cite=id=>{const[a,b]=id.split(" ");return`${b} ${a==="CFR"?"C.F.R.":"U.S.C."}`};
-const ANCH={};T.forEach((t,i)=>{const k=i+.5,phi=Math.acos(1-2*k/T.length),th=Math.PI*(1+Math.sqrt(5))*k;ANCH[t.id]={x:Math.cos(th)*Math.sin(phi)*230,y:Math.sin(th)*Math.sin(phi)*230,z:Math.cos(phi)*230}});
-function clusterForce(){let ns=[];const f=a=>{if(level!=="sections")return;for(const n of ns){const c=ANCH[n.title];n.vx+=(c.x-n.x)*0.08*a;n.vy+=(c.y-n.y)*0.08*a;n.vz+=(c.z-n.z)*0.08*a}};f.initialize=n=>ns=n;return f}
+const fmt=n=>Number(n).toLocaleString("en-US");
+const safeUrl=u=>/^https:\/\//.test(u||"")?u:"";
 
-/* shelf and ledger */
-let openLaw=null,pendingLaw=null;
-const ranked=()=>[...LAWS].sort((a,b)=>b.errors-a.errors);
-const max=Math.max(...LAWS.map(L=>L.errors));
-function drawShelf(){$("shelf").innerHTML=ranked().map(L=>{const h=Math.round(130+170*L.errors/max);return`<button class="book${openLaw===L.id?" on":""}" data-law="${L.id}" aria-label="${esc(L.name)}, ${L.errors} errors"><div class="body" style="height:${h}px"><span class="band" style="top:6px"></span><div class="foil"><b>${L.errors}</b><span>${L.year}</span></div><span class="t">${esc(L.name)}</span><span class="band" style="bottom:6px"></span></div></button>`}).join("")}
-function drawLedger(){const q=$("lq").value.trim().toLowerCase(),d=$("ldec").value,s=$("lsort").value;
- const rk=Object.fromEntries(ranked().map((L,i)=>[L.id,i+1]));
- let rows=LAWS.filter(L=>(!q||(L.name+" "+L.pl).toLowerCase().includes(q))&&(!d||String(L.year).startsWith(d)));
- rows.sort((a,b)=>s==="year"?b.year-a.year:s==="touched"?b.touched-a.touched:b.errors-a.errors);
- $("lb").innerHTML=rows.length?rows.map(L=>`<tr class="law${openLaw===L.id?" on":""}" data-law="${L.id}" tabindex="0"><td class="rank">${rk[L.id]}</td><td><span class="nm">${esc(L.name)}</span><span class="pl"><span class="cite">${esc(L.pl)}</span><span class="yr">, ${L.year}</span></span></td><td class="n wide">${L.year}</td><td class="n wide">${L.touched.toLocaleString()}</td><td class="n"><span class="big">${L.errors}</span></td></tr>`+(openLaw===L.id?`<tr class="detail"><td colspan="5"><ul>${L.errs.slice(0,8).map(e=>`<li><span class="kind">${esc(e.kind)}</span><span class="cite">${esc(e.s)}</span>${e.to?` now points at <span class="cite">${esc(e.to)}</span>, which has moved`:""}</li>`).join("")}</ul><button class="go" data-see="${L.id}">See what it broke in the web</button></td></tr>`:"")).join(""):`<tr><td colspan="5" style="color:var(--mute)">No laws match that search. Clear it or pick another decade.</td></tr>`}
-function toggleLaw(id){openLaw=openLaw===id?null:id;drawShelf();drawLedger();if(openLaw){const r=document.querySelector(`tr.law[data-law="${id}"]`);if(r)r.scrollIntoView({block:"nearest",behavior:"smooth"})}}
-$("shelf").addEventListener("click",e=>{const b=e.target.closest(".book");if(b)toggleLaw(b.dataset.law)});
-$("lb").addEventListener("click",e=>{const see=e.target.closest("[data-see]");if(see){pendingLaw=see.dataset.see;location.hash="web";return}const r=e.target.closest("tr.law");if(r)toggleLaw(r.dataset.law)});
-$("lb").addEventListener("keydown",e=>{const r=e.target.closest("tr.law");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();toggleLaw(r.dataset.law)}});
-["lq","ldec","lsort"].forEach(i=>$(i).addEventListener("input",drawLedger));
-drawShelf();drawLedger();
+/* Plain names for Lexifina's kinds and families (from lean-us-law's README). */
+const FAM={reference:["Reference","Does the citation lead where it should?"],numbering:["Numbering","Is the law's own numbering sound?"],wording:["Wording","Are the words as meant? A slip whose meaning is still clear."],logic:["Logic","Read as meant, does the law work?"],outdated:["Outdated","Has the law been overtaken?"]};
+const FAMS=["reference","numbering","wording","logic","outdated"];
+const KIND={danglingRef:"Cites something that does not exist",refToInactive:"Cites law that is repealed, reserved or moved",wrongReference:"Cites something that cannot be the one meant",duplicateDesignation:"Two subdivisions with one designation",designationGap:"A skipped designation",wrongWord:"Wrong word or word form",missingWord:"Missing word",extraWord:"Extra or repeated word",punctuation:"Punctuation, capitals or parentheses",figureSlip:"A figure that disagrees with itself",contradiction:"Two rules that cannot both be followed",gap:"A case none of the rule's branches reaches",impossibleRule:"A rule that can never apply or never be met",circular:"A definition that depends on itself",conflictingDefinition:"One term with two meanings that both apply",invertedRule:"Words that say the opposite of what is meant",expired:"A deadline long passed, worded as live",staleName:"Names an office, agency or Act that no longer exists",heldUnconstitutional:"Held unconstitutional, still in the Code as it stood"};
+const BASIS={proved:["Proved in Lean","A theorem checked by Lean's kernel from the official structure."],mechanical:["Found by a mechanical check","A check of the structure, the official compiler's own note or an official table; not proved."],reading:["Found in reading","Found in a reading of the words and kept only when a second reading confirmed it; never proved."]};
+const SRC={"reading, confirmed by a second reading":"","check, judged on a reading of the words":"a check flagged it and a reading of the words confirmed it","check, on the record alone":"decided on the official record alone","official compiler":"from the official compiler's own note","official table of laws held unconstitutional, and the Code's source credit":"from the official table of laws held unconstitutional and the Code's source credit","definitions compared, conflict confirmed by a second reading":"two definitions compared, the conflict confirmed by a second reading"};
+const srcText=s=>s in SRC?SRC[s]:s;
+const C={usc:"#c49022",cfr:"#4e9ff0",other:"#b9c7bd",logic:"#ff5a5f",ghost:"#3b5649",dim:"#2a4238"};
 
-/* the web */
-let G=null,level="titles",errOnly=false,hi=null,spin=true,fitted=false;
-const C={usc:"#c49022",cfr:"#4e9ff0",err:"#ff5a5f",dim:"#2a4238"};
-const nodeCol=n=>{if(hi&&!hi.has(n.id))return C.dim;if(n.kind==="section"&&n.errs.length)return C.err;return n.cfr?C.cfr:C.usc};
-function graphData(){if(level==="titles")return{nodes:T.map(t=>({...t})),links:tLinks.map(l=>({...l}))};
- let ns=sections,ls=slinks;if(errOnly){const keep=new Set();slinks.forEach(l=>{if(l.broken){keep.add(l.source);keep.add(l.target)}});sections.forEach(s=>{if(s.errs.length)keep.add(s.id)});ns=sections.filter(s=>keep.has(s.id));ls=slinks.filter(l=>keep.has(l.source)&&keep.has(l.target))}
- return{nodes:ns.map(s=>({...s})),links:ls.map(l=>({...l}))}}
-function press(){$("b-titles").setAttribute("aria-pressed",level==="titles");$("b-sections").setAttribute("aria-pressed",level==="sections");$("b-err").setAttribute("aria-pressed",errOnly);$("b-err").hidden=level!=="sections";$("b-spin").setAttribute("aria-pressed",spin)}
+let S,GROUPS,GBY,LINKS,UNITS=null,famSel="",openG=null;
+const cache={};
+async function getJSON(p){const r=await fetch(p);if(!r.ok)throw new Error(p+" "+r.status);return r.json()}
+async function faultsOf(g){if(!cache[g]){const d=await getJSON(`site-data/faults/${encodeURIComponent(g)}.json`);cache[g]=d.rows.map(r=>Object.fromEntries(d.fields.map((f,i)=>[f,r[i]])))}return cache[g]}
+async function units(){if(!UNITS){const d=await getJSON("site-data/units.json");UNITS=d.rows.map(r=>({u:r[0],label:r[1],g:r[2],n:r[3],logic:r[4],proved:r[5]}))}return UNITS}
+const corp=g=>g.corpus==="usc"?"usc":g.corpus==="cfr"?"cfr":"other";
+const cnt=g=>famSel?g.by_family[famSel]:g.faults;
+
+/* ---------- where the faults are ---------- */
+function drawFams(){$("fams").innerHTML=[["","All faults",S.faults],...FAMS.map(f=>[f,FAM[f][0],S.by_family[f]])].map(([k,l,n])=>`<button aria-pressed="${famSel===k}" data-f="${k}">${esc(l)} <span style="opacity:.75">${fmt(n)}</span></button>`).join("")}
+function ranked(){return [...GROUPS].filter(g=>cnt(g)>0).sort((a,b)=>cnt(b)-cnt(a)||a.label.localeCompare(b.label))}
+function drawShelf(){const r=ranked().slice(0,18),max=cnt(r[0]||{faults:1,by_family:{}})||1;
+ $("shelf-note").textContent=`The ${r.length} titles and bodies of law with the most ${famSel?FAM[famSel][0].toLowerCase()+" ":""}faults`;
+ $("shelf").innerHTML=r.map(g=>{const h=Math.round(120+180*cnt(g)/max);return`<button class="book${openG===g.id?" on":""}" data-g="${esc(g.id)}" aria-label="${esc(g.label)}, ${esc(g.name)}: ${fmt(cnt(g))} faults"><div class="body" style="height:${h}px"><span class="band" style="top:6px"></span><div class="foil"><b>${fmt(cnt(g))}</b><span>${esc(g.short)}</span></div><span class="t">${esc(g.name)}</span><span class="band" style="bottom:6px"></span></div></button>`}).join("")}
+async function drawLedger(){const q=$("lq").value.trim().toLowerCase(),c=$("lcorp").value;
+ $("th-count").textContent=famSel?FAM[famSel][0]+" faults":"Faults";
+ const rk=Object.fromEntries(ranked().map((g,i)=>[g.id,i+1]));
+ const rows=ranked().filter(g=>(!q||(g.label+" "+g.name+" "+g.short).toLowerCase().includes(q))&&(!c||corp(g)===c));
+ let html=rows.length?"":`<tr><td colspan="5" style="color:var(--mute)">No title matches that. Clear the search or pick another body of law.</td></tr>`;
+ for(const g of rows){html+=`<tr class="grp${openG===g.id?" on":""}" data-g="${esc(g.id)}" tabindex="0" aria-expanded="${openG===g.id}"><td class="rank">${rk[g.id]}</td><td><span class="nm">${esc(g.label)}</span><span class="sub">${esc(g.name)}</span></td><td class="n wide">${fmt(g.units)}</td><td class="n wide">${fmt(g.by_basis.proved)}</td><td class="n"><span class="big">${fmt(cnt(g))}</span></td></tr>`;
+  if(openG===g.id)html+=`<tr class="detail"><td colspan="5" id="detail">Loading its faults…</td></tr>`}
+ $("lb").innerHTML=html;if(openG&&rows.some(g=>g.id===openG))fillDetail(GBY[openG])}
+async function fillDetail(g){const el=$("detail");if(!el)return;
+ const kinds=Object.entries(g.by_kind).filter(([k])=>!famSel||S.by_kind[k].family===famSel),kmax=Math.max(...kinds.map(([,n])=>n));
+ let fs;try{fs=await faultsOf(g.id)}catch(e){el.textContent="Could not load this title's faults. Reload the page to try again.";return}
+ if(!$("detail"))return;
+ const pick=fs.filter(f=>!famSel||f.family===famSel).sort((a,b)=>(b.family==="logic")-(a.family==="logic")||(b.basis==="proved")-(a.basis==="proved")).slice(0,6);
+ el.innerHTML=`<div class="kinds">${kinds.map(([k,n])=>`<div class="krow"><span>${esc(KIND[k]||k)}</span><span class="cite">${fmt(n)}</span><span class="bar"><i style="width:${(n/kmax*100).toFixed(1)}%"></i></span></div>`).join("")}</div>
+ <strong style="font-size:15px">${famSel?"Some of its "+FAM[famSel][0].toLowerCase()+" faults":"Some of its faults, logic faults first"}</strong>
+ <ul class="flist">${pick.map(f=>`<li><span class="kind ${f.family==="logic"?"logic":""}">${esc(KIND[f.kind]||f.kind)}. ${esc(BASIS[f.basis][0])}</span><span class="cite">${esc(f.citation)}</span>: ${esc(f.explanation)}${safeUrl(f.official_url)?` <a href="${esc(f.official_url)}">Official text</a>`:""}</li>`).join("")}</ul>
+ <button class="go" data-web="${esc(g.id)}">Open this title in the web</button>`}
+function toggle(id){openG=openG===id?null:id;drawShelf();drawLedger();if(openG){const r=document.querySelector(`tr.grp[data-g="${CSS.escape(id)}"]`);if(r)r.scrollIntoView({block:"nearest",behavior:"smooth"})}}
+$("fams").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;famSel=b.dataset.f;drawFams();drawShelf();drawLedger()});
+$("shelf").addEventListener("click",e=>{const b=e.target.closest(".book");if(b)toggle(b.dataset.g)});
+$("lb").addEventListener("click",e=>{const w=e.target.closest("[data-web]");if(w){pendingG=w.dataset.web;location.hash="web";return}if(e.target.closest("a"))return;const r=e.target.closest("tr.grp");if(r)toggle(r.dataset.g)});
+$("lb").addEventListener("keydown",e=>{const r=e.target.closest("tr.grp");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();toggle(r.dataset.g)}});
+["lq","lcorp"].forEach(i=>$(i).addEventListener("input",drawLedger));
+
+/* ---------- the web ---------- */
+let G=null,level="titles",curG=null,logicOnly=false,spin=true,fitted=false,hi=null,pendingG=null,pendingU=null;
+const tLinks=()=>{const m={};for(const[a,b,n]of LINKS){const k=a<b?a+"|"+b:b+"|"+a;m[k]=(m[k]||0)+n}return Object.entries(m).map(([k,v])=>{const[a,b]=k.split("|");return{source:a,target:b,v}})};
+function nodeCol(n){if(hi&&!hi.has(n.id))return C.dim;if(n.kind==="title")return C[corp(n)];if(n.ghost)return C.ghost;if(n.logic>0)return C.logic;return C[n.corp]}
+function setKey(){$("key").innerHTML=level==="titles"
+ ?`<span><i style="background:${C.usc}"></i>U.S. Code title</span><span><i style="background:${C.cfr}"></i>Federal regulations title</span><span><i style="background:${C.other}"></i>Other federal law</span><span><span class="ln"></span>Faulty references between them</span><span style="color:#9fb0a6">Size shows the number of faults found in each.</span>`
+ :`<span><i style="background:${C[curG?corp(GBY[curG]):"usc"]}"></i>Section with faults</span><span><i style="background:${C.logic}"></i>Section with a logic fault</span><span><i style="background:${C.ghost}"></i>Elsewhere, named by a fault here</span><span><span class="ln"></span>A fault names the other provision</span>`}
+function press(){$("b-titles").setAttribute("aria-pressed",level==="titles");$("b-logic").hidden=level!=="sections";$("b-logic").setAttribute("aria-pressed",logicOnly);$("b-spin").setAttribute("aria-pressed",spin)}
 function setSpin(v){spin=v;if(G)G.controls().autoRotate=v;press()}
-function load(after){
- G.graphData(graphData()).nodeRelSize(level==="titles"?6:2.1).nodeVal(n=>n.kind==="title"?n.w*4:(n.errs.length?2.4:1)).nodeColor(nodeCol)
-  .linkColor(l=>l.broken?"rgba(255,90,95,0.75)":(level==="titles"?"rgba(233,220,180,0.45)":"rgba(200,215,205,0.06)"))
-  .linkWidth(l=>level==="titles"?0.3+l.v/16:(l.broken?0.7:0)).linkOpacity(1)
-  .linkDirectionalParticles(l=>level==="titles"?Math.min(3,Math.round(l.v/14)):0).linkDirectionalParticleWidth(1.4).linkDirectionalParticleSpeed(0.004).linkDirectionalParticleColor(()=>"#f3e7c4");
- G.d3Force("charge").strength(level==="titles"?-220:-14);G.d3Force("link").distance(level==="titles"?70:14).strength(l=>{if(level==="titles")return 0.15;const a=sById[l.source.id||l.source],b=sById[l.target.id||l.target];return a&&b&&a.title===b.title?0.25:0.01});
- fitted=false;buildLabels();press();if(after)after()}
+function busy(t){$("busy").hidden=!t;$("busy").textContent=t||""}
+async function sectionData(g){const fs=await faultsOf(g),us=(await units()).filter(u=>u.g===g);
+ const nodes=new Map(us.map(u=>[u.u,{id:u.u,label:u.label,g,n:u.n,logic:u.logic,proved:u.proved,corp:corp(GBY[g]),kind:"section"}]));
+ const ul=new Map((await units()).map(u=>[u.u,u]));const links=new Map();
+ for(const f of fs){if(!f.target_unit||f.target_unit===f.unit)continue;if(logicOnly&&f.family!=="logic")continue;
+  if(!nodes.has(f.target_unit)){const o=ul.get(f.target_unit);nodes.set(f.target_unit,{id:f.target_unit,label:o?o.label:(f.target_unit_label||f.target_citation),g:f.target_group||o?.g||"",n:0,logic:0,ghost:true,kind:"section"})}
+  const k=f.unit+"→"+f.target_unit;links.set(k,{source:f.unit,target:f.target_unit,v:(links.get(k)?.v||0)+1})}
+ let ns=[...nodes.values()];if(logicOnly){const keep=new Set();for(const l of links.values()){keep.add(l.source);keep.add(l.target)}ns=ns.filter(n=>n.logic>0||keep.has(n.id))}
+ return{nodes:ns,links:[...links.values()]}}
+async function load(after){
+ busy(level==="titles"?"":"Loading the sections…");
+ let data;try{data=level==="titles"?{nodes:GROUPS.map(g=>({...g,kind:"title"})),links:tLinks()}:await sectionData(curG)}catch(e){busy("Could not load the data. Reload the page to try again.");return}
+ busy("");fitted=false;hi=null;
+ $("where").textContent=level==="titles"?"":`${GBY[curG].label}, ${GBY[curG].name}`;
+ G.graphData(data).nodeRelSize(level==="titles"?3:2.2).nodeVal(n=>n.kind==="title"?Math.max(1,Math.sqrt(n.faults)/2.2):n.ghost?0.6:Math.min(6,1+n.n/3)).nodeColor(nodeCol)
+  .linkColor(()=>level==="titles"?"rgba(233,220,180,0.4)":"rgba(233,220,180,0.28)").linkWidth(l=>level==="titles"?Math.min(5,0.3+Math.log10(1+l.v)):0)
+  .linkDirectionalParticles(l=>level==="titles"?Math.min(3,Math.floor(Math.log10(1+l.v))):0).linkDirectionalParticleWidth(1.4).linkDirectionalParticleSpeed(0.004).linkDirectionalParticleColor(()=>"#f3e7c4");
+ G.d3Force("charge").strength(level==="titles"?-160:-18);G.d3Force("link").distance(level==="titles"?90:24);
+ buildLabels();setKey();press();if(after)after()}
 function buildLabels(){const L=$("labels");L.innerHTML="";if(level!=="titles")return;
- G.graphData().nodes.forEach(n=>{const s=document.createElement("span");s.textContent=cite(n.id);s._n=n;L.appendChild(s)})}
-function tick(){if(G&&!$("v-web").hidden){for(const s of $("labels").children){const n=s._n;if(n.x===undefined)continue;const p=G.graph2ScreenCoords(n.x,n.y,n.z);const faded=hi&&!hi.has(n.id);s.style.transform=`translate(${Math.round(p.x+10)}px,${Math.round(p.y-8)}px)`;s.style.opacity=faded?.25:1}}requestAnimationFrame(tick)}
+ for(const n of G.graphData().nodes){if(n.faults<300)continue;const s=document.createElement("span");s.textContent=n.short;s._n=n;L.appendChild(s)}}
+function tick(){if(G&&!$("v-web").hidden){for(const s of $("labels").children){const n=s._n;if(n.x===undefined)continue;const p=G.graph2ScreenCoords(n.x,n.y,n.z);s.style.transform=`translate(${Math.round(p.x+10)}px,${Math.round(p.y-8)}px)`;s.style.opacity=hi&&!hi.has(n.id)?.25:1}}requestAnimationFrame(tick)}
 function zoom(f){const c=G.camera(),t=G.controls().target;G.cameraPosition({x:t.x+(c.position.x-t.x)*f,y:t.y+(c.position.y-t.y)*f,z:t.z+(c.position.z-t.z)*f},{x:t.x,y:t.y,z:t.z},450)}
-function fly(n){const d=level==="titles"?110:50,r=1+d/Math.max(1,Math.hypot(n.x,n.y,n.z));setSpin(false);G.cameraPosition({x:n.x*r,y:n.y*r,z:n.z*r},n,1100);inspect(n)}
-function openInsp(html){$("insp-body").innerHTML=html;$("insp").classList.add("open");
- $("insp-body").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const t=G.graphData().nodes.find(x=>x.id===b.dataset.go);if(t)fly(t)})}
+function fly(n){const d=level==="titles"?120:60,r=1+d/Math.max(1,Math.hypot(n.x,n.y,n.z));setSpin(false);G.cameraPosition({x:n.x*r,y:n.y*r,z:n.z*r},n,1100);inspect(n)}
+function openInsp(html){$("insp-body").innerHTML=html;$("insp").classList.add("open");$("insp").scrollTop=0;
+ $("insp-body").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goTo(b.dataset.go,b.dataset.gg));
+ const os=$("insp-body").querySelector("[data-open]");if(os)os.onclick=()=>openSections(os.dataset.open)}
 function closeInsp(){$("insp").classList.remove("open");hi=null;G&&G.nodeColor(nodeCol)}
 $("insp-x").onclick=closeInsp;
-function inspect(n){
- if(n.kind==="title"){const nb=tLinks.filter(l=>(l.source.id||l.source)===n.id||(l.target.id||l.target)===n.id).sort((a,b)=>b.v-a.v).slice(0,6);
-  hi=new Set([n.id,...nb.map(l=>{const a=l.source.id||l.source,b=l.target.id||l.target;return a===n.id?b:a})]);G.nodeColor(nodeCol);
-  openInsp(`<h2 class="serif">Title ${esc(cite(n.id))}</h2><p class="sub">${esc(n.name)}</p><dl><div><dt>Sections</dt><dd>${(n.w*1873).toLocaleString()}</dd></div><div><dt>Errors</dt><dd style="color:var(--red)">${n.err}</dd></div></dl><h3>Leans most on</h3><ul>${nb.map(l=>{const a=l.source.id||l.source,b=l.target.id||l.target,o=a===n.id?b:a;return`<li><button data-go="${esc(o)}"><span><span class="cite">${esc(cite(o))}</span>, ${esc(titleName(o))}</span><span style="color:var(--mute)">${(l.v*41).toLocaleString()}</span></button></li>`}).join("")}</ul><button class="act" id="open-sec">Open every section in this title</button>`);
-  $("open-sec").onclick=()=>{level="sections";errOnly=false;hi=new Set(byTitle[n.id].map(s=>s.id));load(()=>frameTitle(n.id))}}
- else{const out=slinks.filter(l=>(l.source.id||l.source)===n.id),inn=slinks.filter(l=>(l.target.id||l.target)===n.id);
-  openInsp(`<h2 class="serif">${esc(n.id)}</h2><p class="sub">${esc(titleName(n.title))}</p><dl><div><dt>Cites</dt><dd>${out.length}</dd></div><div><dt>Cited by</dt><dd>${inn.length}</dd></div></dl>${n.errs.map(e=>{const L=LAWS.find(x=>x.id===e.law);return`<div class="errbox"><strong style="color:var(--red);font-weight:600">${esc(e.kind)}</strong>${e.to?`<p>Points at <span class="cite">${esc(e.to)}</span>, which has since moved.</p>`:""}<p>Left by ${L?`${esc(L.name)} (${L.year})`:"an untraced amendment"}, ${esc(e.how)}.</p></div>`}).join("")||`<p class="sub">No errors found in this section.</p>`}<h3>Cites</h3><ul>${out.slice(0,6).map(l=>{const t=l.target.id||l.target;return`<li><button data-go="${esc(t)}"><span class="cite">${esc(t)}</span>${l.broken?'<span style="color:var(--red)">broken</span>':""}</button></li>`}).join("")}</ul><h3>Cited by</h3><ul>${inn.slice(0,4).map(l=>{const t=l.source.id||l.source;return`<li><button data-go="${esc(t)}"><span class="cite">${esc(t)}</span></button></li>`}).join("")}</ul>`)}}
-function frameTitle(id,ms=1600){setTimeout(()=>{const ns=G.graphData().nodes.filter(n=>n.title===id&&n.x!==undefined);if(!ns.length)return;const c=ns.reduce((a,n)=>({x:a.x+n.x/ns.length,y:a.y+n.y/ns.length,z:a.z+n.z/ns.length}),{x:0,y:0,z:0});setSpin(false);G.cameraPosition({x:c.x*1.6+40,y:c.y*1.6+30,z:c.z*1.6+170},c,1400)},ms)}
-function showLaw(id){const L=LAWS.find(x=>x.id===id);if(!L)return;level="sections";errOnly=false;hi=new Set();L.errs.forEach(e=>{hi.add(e.s);if(e.to)hi.add(e.to)});
- load(()=>{openInsp(`<h2 class="serif">${esc(L.name)}</h2><p class="sub"><span class="cite">${esc(L.pl)}</span>, enacted ${L.year}</p><dl><div><dt>Errors left</dt><dd style="color:var(--red)">${L.errors}</dd></div><div><dt>Titles it amended</dt><dd>${L.titles.length}</dd></div></dl><p style="font-size:15px">The lit points are the sections this law broke. Everything else is dimmed. Pick a point to read the error.</p><h3>Some of what it broke</h3><ul>${L.errs.slice(0,6).map(e=>`<li><button data-go="${esc(e.s)}"><span class="cite">${esc(e.s)}</span><span style="color:var(--red);font-size:13px">${esc(e.kind)}</span></button></li>`).join("")}</ul>`);frameTitle(L.titles[0])})}
+function famBars(g){const tot=g.faults;return FAMS.filter(f=>g.by_family[f]).map(f=>`<div class="krow"><span>${esc(FAM[f][0])}</span><span class="cite">${fmt(g.by_family[f])}</span><span class="bar"><i style="width:${(g.by_family[f]/tot*100).toFixed(1)}%;${f==="logic"?"background:var(--red)":""}"></i></span></div>`).join("")}
+function faultHtml(f){return`<div class="fault ${f.family==="logic"?"logic":""}"><p class="meta">${esc(FAM[f.family][0])}: ${esc(KIND[f.kind]||f.kind)}${f.severity?`, severity ${esc(f.severity)}`:""}</p><p><span class="cite">${esc(f.citation)}</span></p><p>${esc(f.explanation)}</p>${f.words?`<p class="q">“${esc(f.words.length>260?f.words.slice(0,257)+"…":f.words)}”</p>`:""}${f.target_citation?`<p class="meta">Names ${f.target_unit?`<button class="linkish" data-go="${esc(f.target_unit)}" data-gg="${esc(f.target_group)}" style="background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit">${esc(f.target_citation)}</button>`:esc(f.target_citation)}</p>`:""}<p class="meta">${esc(BASIS[f.basis][0])}${srcText(f.source)?`: ${esc(srcText(f.source))}`:""}.${f.in_force?"":" The provision is not in force in Lexifina's build."}</p>${f.screen_note?`<p class="meta">Lexifina's screen of the text found reason for doubt: ${esc(f.screen_note)}</p>`:""}${safeUrl(f.official_url)?`<p class="meta"><a href="${esc(f.official_url)}">Read the official text</a></p>`:""}</div>`}
+async function inspect(n){
+ if(n.kind==="title"){const nb=LINKS.filter(([a,b])=>a===n.id||b===n.id).reduce((m,[a,b,v])=>{const o=a===n.id?b:a;m[o]=(m[o]||0)+v;return m},{});
+  const top=Object.entries(nb).sort((a,b)=>b[1]-a[1]).slice(0,6);hi=new Set([n.id,...top.map(t=>t[0])]);G.nodeColor(nodeCol);
+  openInsp(`<h2>${esc(n.label)}</h2><p class="sub2">${esc(n.name)}</p><dl><div><dt>Faults</dt><dd>${fmt(n.faults)}</dd></div><div><dt>Sections with faults</dt><dd>${fmt(n.units)}</dd></div></dl><div>${famBars(n)}</div>${top.length?`<h3>Faulty references shared most with</h3><ul>${top.map(([o,v])=>`<li class="lk"><button data-go="${esc(o)}"><span>${esc(GBY[o].label)}, ${esc(GBY[o].name)}</span><span style="color:var(--mute)">${fmt(v)}</span></button></li>`).join("")}</ul>`:""}${n.units?`<button class="act" data-open="${esc(n.id)}">Open its ${fmt(n.units)} sections</button>`:`<p class="sub2">No faults were found in this title. It is on the map because faults elsewhere name it.</p>`}`)}
+ else{const g=GBY[n.g];if(!g){openInsp(`<h2>${esc(n.label)}</h2><p class="sub2">Named by a fault, outside the bodies of law on this map.</p>`);return}
+  const fs=(await faultsOf(n.g)).filter(f=>f.unit===n.id).sort((a,b)=>(b.family==="logic")-(a.family==="logic"));
+  const inbound=level==="sections"?(await faultsOf(curG)).filter(f=>f.target_unit===n.id&&f.unit!==n.id):[];
+  openInsp(`<h2>${esc(n.label)}</h2><p class="sub2">${esc(g.label)}, ${esc(g.name)}</p><dl><div><dt>Faults here</dt><dd>${fmt(fs.length)}</dd></div><div><dt>Named by faults in this title</dt><dd>${fmt(inbound.length)}</dd></div></dl>${fs.length?fs.slice(0,25).map(faultHtml).join("")+(fs.length>25?`<p class="meta">And ${fmt(fs.length-25)} more in this section.</p>`:""):`<p>No faults recorded in this section.</p>`}${inbound.length?`<h3>Faults elsewhere that name it</h3><ul>${inbound.slice(0,12).map(f=>`<li class="lk"><button data-go="${esc(f.unit)}" data-gg="${esc(curG)}"><span class="cite">${esc(f.citation)}</span><span style="color:var(--mute);font-size:13px">${esc(KIND[f.kind]||f.kind)}</span></button></li>`).join("")}</ul>`:""}${n.g!==curG?`<button class="act" data-open="${esc(n.g)}">Open ${esc(g.label)}</button>`:""}`)}}
+async function goTo(id,gid){if(GBY[id]&&!gid){if(level!=="titles"){level="titles";curG=null;await load()}setTimeout(()=>{const n=G.graphData().nodes.find(x=>x.id===id);if(n)fly(n)},level==="titles"&&!G.graphData().nodes[0]?.x?1200:50);return}
+ const g=gid||(await units()).find(u=>u.u===id)?.g;if(!g)return;
+ if(level!=="sections"||curG!==g){await openSections(g,id);return}
+ const n=G.graphData().nodes.find(x=>x.id===id);if(n)fly(n)}
+async function openSections(g,focusId){level="sections";curG=g;logicOnly=false;closeInsp();await load(()=>{if(focusId)setTimeout(()=>{const n=G.graphData().nodes.find(x=>x.id===focusId);if(n)fly(n)},1600)})}
 function init(){if(G)return true;const el=$("graph");
  if(typeof ForceGraph3D!=="function"){el.innerHTML='<p style="color:#c8d3cb;padding:120px 24px;text-align:center">The 3D viewer did not load. Check your connection and reload the page.</p>';return false}
- G=ForceGraph3D({controlType:"orbit"})(el).backgroundColor("#13241d").showNavInfo(false).nodeResolution(14).nodeOpacity(0.96)
-  .nodeLabel(n=>n.kind==="title"?`<div style="background:#0f1e18;border:1px solid #2f4d40;color:#eef2ea;padding:5px 9px;border-radius:6px;font:14px 'Public Sans'">${esc(n.name)}</div>`:n.kind==="section"?`<div style="background:#0f1e18;border:1px solid #2f4d40;color:#eef2ea;padding:5px 9px;border-radius:6px;font:14px 'Libre Caslon Text',serif">${esc(n.id)}${n.errs.length?`<span style="color:#ff5a5f;font:12px 'Public Sans';margin-left:8px">${n.errs.length} error${n.errs.length>1?"s":""}</span>`:""}</div>`:"")
-  .cooldownTicks(260).d3AlphaDecay(0.03).onEngineStop(()=>{if(!fitted&&!hi){fitted=true;G.zoomToFit(900,70)}}).onNodeClick(fly).onBackgroundClick(closeInsp).onNodeDragEnd(n=>{n.fx=n.x;n.fy=n.y;n.fz=n.z});
- G.d3Force("cluster",clusterForce());
+ G=ForceGraph3D({controlType:"orbit"})(el).backgroundColor("#13241d").showNavInfo(false).nodeResolution(12).nodeOpacity(0.95)
+  .nodeLabel(n=>`<div style="background:#0f1e18;border:1px solid #2f4d40;color:#eef2ea;padding:5px 9px;border-radius:6px;font:14px 'Public Sans'">${esc(n.kind==="title"?`${n.label}, ${n.name}: ${fmt(n.faults)} faults`:n.ghost?n.label:`${n.label}: ${n.n} fault${n.n===1?"":"s"}`)}</div>`)
+  .cooldownTicks(220).d3AlphaDecay(0.03).onEngineStop(()=>{if(!fitted&&!hi){fitted=true;G.zoomToFit(900,70)}})
+  .onNodeClick(fly).onBackgroundClick(closeInsp).onNodeDragEnd(n=>{n.fx=n.x;n.fy=n.y;n.fz=n.z});
  const ctl=G.controls();ctl.autoRotate=true;ctl.autoRotateSpeed=0.5;ctl.enableDamping=true;ctl.addEventListener("start",()=>{if(spin)setSpin(false)});
- const ro=new ResizeObserver(()=>G.width(el.clientWidth).height(el.clientHeight));ro.observe(el);
+ new ResizeObserver(()=>G.width(el.clientWidth).height(el.clientHeight)).observe(el);
  load();requestAnimationFrame(tick);return true}
-$("b-titles").onclick=()=>{if(level==="titles")return;level="titles";hi=null;closeInsp();load()};
-$("b-sections").onclick=()=>{if(level==="sections")return;level="sections";hi=null;closeInsp();load()};
-$("b-err").onclick=()=>{errOnly=!errOnly;load()};
+$("b-titles").onclick=()=>{if(level==="titles")return;level="titles";curG=null;closeInsp();load()};
+$("b-logic").onclick=()=>{logicOnly=!logicOnly;closeInsp();load()};
 $("b-in").onclick=()=>zoom(0.7);$("b-out").onclick=()=>zoom(1.4);
 $("b-spin").onclick=()=>setSpin(!spin);
 $("b-reset").onclick=()=>{closeInsp();G.zoomToFit(900,60);setSpin(true)};
-$("wq").addEventListener("keydown",e=>{if(e.key!=="Enter")return;const q=e.target.value.trim().toLowerCase().replace(/§/g,"").replace(/\s+/g," ");if(!q)return;
- const match=x=>x.id.toLowerCase().includes(q)||(x.name||"").toLowerCase().includes(q)||("title "+x.id.split(" ")[1]).toLowerCase()===q;
- const n=G.graphData().nodes.find(match);if(n){fly(n);return}
- if(level==="titles"&&sections.some(match)){level="sections";load(()=>setTimeout(()=>{const m=G.graphData().nodes.find(match);if(m)fly(m)},1500));return}
- e.target.setCustomValidity("Nothing matches that. Try a title number or a section like 26 U.S.C. 213.");e.target.reportValidity();setTimeout(()=>e.target.setCustomValidity(""),2500)});
+const norm=s=>s.toLowerCase().replace(/§/g,"").replace(/\bc\.?f\.?r\.?\b/g,"cfr").replace(/\bu\.?s\.?c\.?\b/g,"usc").replace(/[^a-z0-9.\-() ]/g," ").replace(/\s+/g," ").trim();
+let qTimer;
+$("wq").addEventListener("input",()=>{clearTimeout(qTimer);qTimer=setTimeout(search,120)});
+$("wq").addEventListener("keydown",e=>{if(e.key==="Escape"){$("wres").hidden=true}if(e.key==="Enter"){const b=$("wres").querySelector("button");if(b)b.click()}});
+async function search(){const q=norm($("wq").value);const R=$("wres");if(q.length<2){R.hidden=true;return}
+ const gs=GROUPS.filter(g=>norm(g.label+" "+g.short+" "+g.name).includes(q)).slice(0,4).map(g=>({id:g.id,label:`${g.label}, ${g.name}`,meta:`${fmt(g.faults)} faults`}));
+ const us=(await units()).filter(u=>norm(u.label).startsWith(q)||norm(u.label).includes(" "+q)).slice(0,10).map(u=>({id:u.u,g:u.g,label:u.label,meta:`${u.n} fault${u.n===1?"":"s"}`}));
+ const all=[...gs,...us];R.hidden=false;
+ R.innerHTML=all.length?all.map(a=>`<li><button data-id="${esc(a.id)}" data-g="${esc(a.g||"")}"><span>${esc(a.label)}</span><small>${esc(a.meta)}</small></button></li>`).join(""):`<li style="color:#9fb0a6;padding:8px 10px">No title or section with faults matches that.</li>`;
+ R.querySelectorAll("button").forEach(b=>b.onclick=()=>{R.hidden=true;goTo(b.dataset.id,b.dataset.g||undefined)})}
 
-function route(){const v=location.hash==="#web"?"web":"leaderboard";$("v-leaderboard").hidden=v!=="leaderboard";$("v-web").hidden=v!=="web";
- ["leaderboard","web"].forEach(k=>k===v?$("t-"+k).setAttribute("aria-current","page"):$("t-"+k).removeAttribute("aria-current"));
- if(v==="web"&&init()){G.width($("graph").clientWidth).height($("graph").clientHeight);if(pendingLaw){showLaw(pendingLaw);pendingLaw=null}}}
-window.addEventListener("hashchange",route);route();
+/* ---------- about ---------- */
+function drawAbout(){const s=S.source;
+ $("about-source").innerHTML=`This build uses lean-us-law at commit <a href="${esc(s.repo)}/tree/${esc(s.commit)}"><span class="cite">${esc(s.commit.slice(0,7))}</span></a> (${esc(s.commit_date)}): ${fmt(S.faults)} faults in ${fmt(S.units_with_faults)} sections and documents. Lexifina's build covers ${fmt(S.provisions_in_force)} provisions in force across the Constitution, the U.S. Code, the Code of Federal Regulations, statutes outside the Code, presidential instruments, Supreme Court holdings and agency guidance, and proves that ${fmt(S.references_checked)} cross-references name a provision that exists and is in force.`;
+ $("about-basis").innerHTML=["proved","mechanical","reading"].map(b=>`<tr><td class="cite n">${fmt(S.by_basis[b])}</td><td><strong>${esc(BASIS[b][0])}.</strong> ${esc(BASIS[b][1])}</td></tr>`).join("");
+ $("about-fam").innerHTML=FAMS.map(f=>`<tr><td class="cite n">${fmt(S.by_family[f])}</td><td><strong>${esc(FAM[f][0])}.</strong> ${esc(FAM[f][1])}</td></tr>`).join("")}
+
+/* ---------- start ---------- */
+function route(){const v=["web","about"].includes(location.hash.slice(1))?location.hash.slice(1):"titles";
+ for(const k of["titles","web","about"]){$("v-"+k).hidden=k!==v;k===v?$("t-"+k).setAttribute("aria-current","page"):$("t-"+k).removeAttribute("aria-current")}
+ if(v==="web"&&S&&init()){G.width($("graph").clientWidth).height($("graph").clientHeight);if(pendingG){const g=pendingG;pendingG=null;openSections(g)}}}
+window.addEventListener("hashchange",route);
+(async()=>{try{[S,GROUPS,LINKS]=await Promise.all([getJSON("site-data/summary.json"),getJSON("site-data/groups.json"),getJSON("site-data/links.json")])}
+ catch(e){$("lede-p").textContent="The data did not load. If you opened this file directly, serve the folder (python3 -m http.server) and open it from there.";route();return}
+ GBY=Object.fromEntries(GROUPS.map(g=>[g.id,g]));
+ $("headline").textContent=`Writing federal law in Lean turned up ${fmt(S.faults)} faults. ${fmt(S.by_family.logic)} of them are logic faults, where the law read as meant does not work.`;
+ $("lede-p").textContent=`Lexifina wrote ${fmt(S.provisions_in_force)} provisions of federal law in force in Lean. ${fmt(S.by_basis.proved)} of the faults are proved by Lean's kernel, ${fmt(S.by_basis.mechanical)} were found by a mechanical check, and ${fmt(S.by_basis.reading)} were found in reading and confirmed by a second reading. Pick a title to read its faults.`;
+ drawFams();drawShelf();drawLedger();drawAbout();route()})();
 }
 </script>
 </body>

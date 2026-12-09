@@ -1,0 +1,181 @@
+{
+ "source": {
+  "repo": "https://github.com/lexifina/lean-us-law",
+  "commit": "715f0c4dc28b577fc60adf6a6a27e456bdeb356d",
+  "commit_date": "2026-12-08",
+  "files": "results/faults.csv, results/summary.json, data/summary.json, README.md",
+  "licence": "CC0-1.0"
+ },
+ "built": "2026-12-09",
+ "faults": 65288,
+ "by_family": {
+  "reference": 33991,
+  "numbering": 311,
+  "wording": 21777,
+  "logic": 1516,
+  "outdated": 7693
+ },
+ "by_basis": {
+  "proved": 26199,
+  "mechanical": 7577,
+  "reading": 31512
+ },
+ "by_kind": {
+  "danglingRef": {
+   "family": "reference",
+   "faults": 16570,
+   "by_basis": {
+    "mechanical": 1524,
+    "proved": 14925,
+    "reading": 121
+   }
+  },
+  "refToInactive": {
+   "family": "reference",
+   "faults": 9707,
+   "by_basis": {
+    "mechanical": 416,
+    "proved": 9281,
+    "reading": 10
+   }
+  },
+  "wrongReference": {
+   "family": "reference",
+   "faults": 7714,
+   "by_basis": {
+    "mechanical": 1128,
+    "proved": 269,
+    "reading": 6317
+   }
+  },
+  "designationGap": {
+   "family": "numbering",
+   "faults": 75,
+   "by_basis": {
+    "mechanical": 18,
+    "proved": 29,
+    "reading": 28
+   }
+  },
+  "duplicateDesignation": {
+   "family": "numbering",
+   "faults": 236,
+   "by_basis": {
+    "mechanical": 50,
+    "proved": 163,
+    "reading": 23
+   }
+  },
+  "extraWord": {
+   "family": "wording",
+   "faults": 3530,
+   "by_basis": {
+    "mechanical": 463,
+    "reading": 3067
+   }
+  },
+  "figureSlip": {
+   "family": "wording",
+   "faults": 686,
+   "by_basis": {
+    "mechanical": 1,
+    "reading": 685
+   }
+  },
+  "missingWord": {
+   "family": "wording",
+   "faults": 3304,
+   "by_basis": {
+    "mechanical": 542,
+    "reading": 2762
+   }
+  },
+  "punctuation": {
+   "family": "wording",
+   "faults": 5016,
+   "by_basis": {
+    "mechanical": 2013,
+    "proved": 1532,
+    "reading": 1471
+   }
+  },
+  "wrongWord": {
+   "family": "wording",
+   "faults": 9241,
+   "by_basis": {
+    "mechanical": 1397,
+    "reading": 7844
+   }
+  },
+  "circular": {
+   "family": "logic",
+   "faults": 88,
+   "by_basis": {
+    "reading": 88
+   }
+  },
+  "conflictingDefinition": {
+   "family": "logic",
+   "faults": 64,
+   "by_basis": {
+    "reading": 64
+   }
+  },
+  "contradiction": {
+   "family": "logic",
+   "faults": 967,
+   "by_basis": {
+    "reading": 967
+   }
+  },
+  "gap": {
+   "family": "logic",
+   "faults": 55,
+   "by_basis": {
+    "reading": 55
+   }
+  },
+  "impossibleRule": {
+   "family": "logic",
+   "faults": 233,
+   "by_basis": {
+    "mechanical": 2,
+    "reading": 231
+   }
+  },
+  "invertedRule": {
+   "family": "logic",
+   "faults": 109,
+   "by_basis": {
+    "reading": 109
+   }
+  },
+  "expired": {
+   "family": "outdated",
+   "faults": 6227,
+   "by_basis": {
+    "reading": 6227
+   }
+  },
+  "heldUnconstitutional": {
+   "family": "outdated",
+   "faults": 21,
+   "by_basis": {
+    "mechanical": 21
+   }
+  },
+  "staleName": {
+   "family": "outdated",
+   "faults": 1445,
+   "by_basis": {
+    "mechanical": 2,
+    "reading": 1443
+   }
+  }
+ },
+ "units_with_faults": 37568,
+ "groups_with_faults": 105,
+ "provisions_in_force": 3235128,
+ "references_checked": 1215935,
+ "faulty_references_between_groups": 17289
+}
