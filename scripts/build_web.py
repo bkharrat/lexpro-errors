@@ -32,7 +32,7 @@ PRIO = {k: i for i, k in enumerate(KINDS)}
 TOP_RULES = 5
 CATS = {"obligation": ("duty", "prohibition", "penalty"), "permission": ("permission", "power", "right", "exemption"),
         "definition": ("definition",), "machinery": ("establishment", "appropriation", "procedure", "effect", "purpose", "other")}
-CHUNK = 400
+CHUNK = 1500
 
 def fail(msg):
     sys.exit("build_web: " + msg)
