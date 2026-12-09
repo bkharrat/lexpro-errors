@@ -6,4 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf dist && mkdir dist
 cp -R index.html 404.html _headers js fonts site-data dist/
+# the script's address carries its own hash, so no browser can run an old script with a new page
+h=$(sha256sum js/app.js | cut -c1-12)
+grep -q 'src="js/app.js"' dist/index.html
+sed -i "s#src=\"js/app.js\"#src=\"js/app.js?v=$h\"#" dist/index.html
+grep -q "js/app.js?v=$h" dist/index.html
 echo "dist: $(find dist -type f | wc -l) files, $(du -sh dist | cut -f1)"

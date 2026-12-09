@@ -15,5 +15,10 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The page, its script and its data must always match: browsers check each with
+# Cloudflare on every visit (an unchanged file costs a 304, not a download).
+/js/*
+  Cache-Control: no-cache
+
 /site-data/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: no-cache

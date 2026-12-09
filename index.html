@@ -90,8 +90,7 @@ a{color:inherit}
   <section class="lede">
     <h1 id="headline">Explore the faults found in federal law.</h1>
     <div class="lede-t">
-      <p id="lede-p">Lexifina found them by writing federal law in Lean, a programming language with a proof checker. Below are the titles with the most faults, and under them a map of how every part of federal law cites the others.</p>
-      <p>Laws and regulations get amended a few words at a time over decades, so a citation can keep pointing at a section that was moved or repealed, and a dropped word can sit unnoticed for years.</p>
+      <p id="lede-p">Laws and regulations get amended a few words at a time over decades, so a citation can keep pointing at a section that was moved or repealed, and a dropped word can sit unnoticed for years.</p>
     </div>
   </section>
   <section class="ex" aria-labelledby="ex-h">
@@ -130,9 +129,11 @@ a{color:inherit}
     <canvas id="axis" tabindex="0" role="img" aria-label="Federal law laid out in reading order, with the citations between its parts drawn as arcs and the faults found hanging below. Use the search box, or the left and right arrow keys, to pick a part."></canvas>
     <div class="tip" id="tip" hidden></div>
     <div class="busy" id="busy" hidden></div>
-    <p class="where" id="where"></p>
-    <div class="find"><input id="wq" type="search" placeholder="Find a title or section, e.g. 21 CFR 520.441" aria-label="Find a title or section" autocomplete="off"><ul id="wres" hidden></ul></div>
-    <div class="key" id="key"></div>
+    <div class="shead" id="shead">
+      <div class="find"><input id="wq" type="search" placeholder="Search, e.g. 21 CFR 520.441 or Agriculture" aria-label="Find a title or section" autocomplete="off"><ul id="wres" hidden></ul></div>
+      <p class="where" id="where"></p>
+      <div class="key" id="key"></div>
+    </div>
     <div class="dock" role="toolbar" aria-label="Map controls">
       <button id="b-titles" aria-pressed="true">All titles</button>
       <span class="sep"></span>
@@ -194,7 +195,7 @@ a{color:inherit}
 .small{font-size:13px;color:var(--mute);margin:14px 0 0;max-width:80ch}
 </style>
 
-  <p class="credit">Compiled by Bilal Kharrat. Find him on <a href="https://x.com/bilal_kharrat" rel="me noopener">X</a> or <a href="https://www.linkedin.com/in/bilal-kharrat-536602205/" rel="me noopener">LinkedIn</a>.</p>
+  <p class="credit">The faults come from Lexifina's <a href="https://github.com/lexifina/lean-us-law">public data</a>. Compiled by Bilal Kharrat. Find him on <a href="https://x.com/bilal_kharrat" rel="me noopener">X</a> or <a href="https://www.linkedin.com/in/bilal-kharrat-536602205/" rel="me noopener">LinkedIn</a>.</p>
 </main>
 
 <style>
@@ -207,18 +208,23 @@ a{color:inherit}
 .tip b{font-family:"Libre Caslon Text",serif;font-weight:400}
 .tip span{display:block;color:#b9c7bd;font-size:13px}
 .tip .hn{color:#eef2ea;font-size:14px;margin:1px 0 2px}
-.find{position:absolute;top:16px;left:16px;z-index:3;width:min(360px,calc(100% - 32px))}
+/* The band above the arcs: search, title and key. Its height sets how high the arcs may rise (geom), so no text sits on them. */
+.shead{position:absolute;top:0;left:0;right:0;z-index:3;padding:16px 16px 0;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr) minmax(0,340px);gap:8px 24px;align-items:start;pointer-events:none}
+@media(min-width:701px){.stage.panel .shead{right:410px}}
+.find{position:relative;grid-column:1;pointer-events:auto}
 .find input{width:100%;height:46px;border-radius:8px;border:1px solid #2f4d40;background:#0f1e18;color:#eef2ea;padding:0 14px;font-size:16px}
 .find input::placeholder{color:#7f9488}
-.find ul{list-style:none;margin:4px 0 0;padding:4px;background:#0f1e18;border:1px solid #2f4d40;border-radius:8px;max-height:300px;overflow:auto}
+.find ul{position:absolute;left:0;right:0;top:100%;z-index:6;list-style:none;margin:4px 0 0;padding:4px;background:#0f1e18;border:1px solid #2f4d40;border-radius:8px;max-height:300px;overflow:auto}
 .find li button{width:100%;text-align:left;background:none;border:0;color:#eef2ea;padding:8px 10px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;min-height:40px}
 .find li button:hover,.find li button:focus-visible{background:#1c3329}
 .find li small{color:#9fb0a6;white-space:nowrap}
-.key{position:absolute;left:16px;top:74px;z-index:2;color:#c8d3cb;font-size:13px;display:flex;flex-direction:column;gap:5px;max-width:300px;pointer-events:none}
+.key{grid-column:1/-1;color:#c8d3cb;font-size:13px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px;pointer-events:none}
 .key .ln{display:inline-block;width:16px;height:2px;margin-right:8px;vertical-align:3px}
 .key .fb{display:inline-block;width:4px;height:12px;background:#ff5a5f;margin:0 10px 0 6px;vertical-align:-1px}
-.key p{margin:4px 0 0;color:#9fb0a6;line-height:1.4}
-.where{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:2;color:#eef2ea;font-family:"Libre Caslon Text",serif;font-size:21px;text-align:center;pointer-events:none;max-width:38%;margin:0;line-height:1.25}
+.key p{margin:0;color:#9fb0a6}
+.where{grid-column:2;color:#eef2ea;font-family:"Libre Caslon Text",serif;font-size:21px;text-align:center;pointer-events:none;margin:0;line-height:1.25;text-wrap:balance}
+.shead.nar{grid-template-columns:minmax(0,320px) minmax(0,1fr)}.shead.nar .where{text-align:left}.shead.nar .key{justify-content:flex-start}
+.shead.tight{grid-template-columns:minmax(0,1fr)}.shead.tight .where{grid-column:1;font-size:19px}.shead.tight .where small{display:none}
 .where small{display:block;font:13px/1.4 "Public Sans",system-ui,sans-serif;color:#9fb0a6;margin-top:4px}
 .dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;width:max-content;display:flex;gap:4px;padding:5px;border-radius:12px;background:#0f1e18;border:1px solid #2f4d40;max-width:calc(100% - 24px)}
 .dock button{height:40px;min-width:40px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#dfe7e1;cursor:pointer;font-size:14px}
@@ -268,7 +274,7 @@ a{color:inherit}
 .insp .act{height:44px;padding:0 16px;border-radius:6px;border:0;background:var(--green);color:#f3e7c4;font-weight:500;cursor:pointer}
 .insp .more{height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--rule);background:var(--page);cursor:pointer;color:inherit}
 .linkish{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
-@media(max-width:700px){.key,.help{display:none}.where{top:70px;max-width:80%;font-size:17px}.where.top small{display:none}.dock{width:auto;left:12px;right:12px;transform:none;justify-content:center}.insp{top:auto;bottom:72px;height:45%;width:calc(100% - 32px)}.insp:not(.open){transform:translateY(130%)}}
+@media(max-width:700px){.key,.help{display:none}.shead,.shead.nar{grid-template-columns:1fr;padding:12px 12px 0}.where,.shead.nar .where{grid-column:1;font-size:17px;text-align:center}.where.top small{display:none}.dock{width:auto;left:12px;right:12px;transform:none;justify-content:center}.insp{top:auto;bottom:72px;height:45%;width:calc(100% - 32px)}.insp:not(.open){transform:translateY(130%)}}
 </style>
 
 

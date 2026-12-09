@@ -133,11 +133,17 @@ async function setSections(g){const d=await getJSON(`site-data/web/g/${encodeURI
 
 function size(){const r=$("stage").getBoundingClientRect();if(!r.width)return;V.W=r.width;V.H=r.height;V.dpr=Math.min(2,window.devicePixelRatio||1);
  for(const c of[AX,TX]){c.width=Math.round(V.W*V.dpr);c.height=Math.round(V.H*V.dpr);c.style.width=V.W+"px";c.style.height=V.H+"px"}
- geom();redraw(true)}
+ geom();redraw(true);fitHelp()}
+/* The help line sits at the bottom right; where the stage is too narrow for it beside the controls, it is hidden. */
+function fitHelp(){const h=$("help");h.style.visibility="";const a=h.getBoundingClientRect(),b=document.querySelector(".dock").getBoundingClientRect();
+ if(a.width&&a.left<b.right+16&&a.right>b.left-16&&a.top<b.bottom&&a.bottom>b.top)h.style.visibility="hidden"}
 /* Lay the line out in the part of the stage the panel leaves free: to its left on a wide screen, above it on a phone. */
 function geom(){const open=$("insp").classList.contains("open");$("stage").classList.toggle("panel",open);const narrow=V.W<=700,span0=V.W-PADL-V.pr;
  const pr=PADR+(open&&!narrow?410:0);if(pr!==V.pr&&span0>0){V.off*=(V.W-PADL-pr)/span0}V.pr=pr;
- V.top=narrow?118:92;V.y0=open&&narrow?Math.round(V.H*0.55)-160:V.H-170;
+ // the arcs rise no higher than the band of text above them
+ const hw=V.W-(open&&!narrow?410:0);$("shead").classList.toggle("nar",!narrow&&hw<980);$("shead").classList.toggle("tight",!narrow&&hw<660);
+ const hb=$("shead").getBoundingClientRect(),sb=$("stage").getBoundingClientRect();
+ V.top=Math.max(narrow?96:80,Math.round(hb.bottom-sb.top)+20);V.y0=open&&narrow?Math.round(V.H*0.55)-160:V.H-170;
  const span=V.W-PADL-V.pr;V.step=span/Math.max(1,V.nodes.length);V.ratio=2*(V.y0-V.top)/span;clampPan()}
 const maxK=()=>Math.max(1,V.nodes.length/(V.lv==="titles"?12:8));
 function clampPan(){const span=V.W-PADL-V.pr;V.k=Math.min(maxK(),Math.max(1,V.k));V.off=Math.min(0,Math.max(span-span*V.k,V.off))}
@@ -164,8 +170,8 @@ function drawTop(){const c=tc,y0=V.y0,n=V.nodes.length,w=V.step*V.k;c.setTransfo
  c.fillStyle=RED;const bw=Math.max(1,w*.6);
  for(let i=0;i<n;i++){const f=V.nodes[i].faults;if(!f)continue;const x=X(i);if(x<-w||x>V.W+w)continue;c.globalAlpha=dim(i)?.22:.9;c.fillRect(x-bw/2,y0+10,bw,Math.max(1.5,60*f/V.maxF))}
  c.globalAlpha=1;c.font='13px "Public Sans",system-ui,sans-serif';c.fillStyle="#9fb0a6";c.textAlign="center";
- if(V.lv==="titles"){for(const[cp,t]of[["usc","U.S. Code"],["cfr","Code of Federal Regulations"]]){const ix=V.nodes.map((g,i)=>g.corpus===cp?i:-1).filter(i=>i>=0);if(ix.length){const w2=c.measureText(t).width/2,lo=Math.max(X(ix[0]),PADL+w2),hi=Math.min(X(ix[ix.length-1]),V.W-V.pr-w2);if(lo<=hi)c.fillText(t,(lo+hi)/2,y0+88)}}}
- else{c.font='12px "Public Sans",system-ui,sans-serif';const m=Math.max(1,Math.ceil(96/w));let i=Math.max(0,Math.floor((-PADL-V.off)/w));i-=i%m;let last=-1e9;for(;i<n;i+=m){const x=X(i);if(x>V.W+40)break;if(x<-40)continue;const t=secTick(V.nodes[i]),w2=c.measureText(t).width/2;if(x-w2<last+14)continue;c.fillText(t,x,y0+88);last=x+w2}}
+ if(V.lv==="titles"){let last=-1e9;for(const[cp,t]of[["usc","U.S. Code"],["cfr","Code of Federal Regulations"]]){const ix=V.nodes.map((g,i)=>g.corpus===cp?i:-1).filter(i=>i>=0);if(ix.length){const w2=c.measureText(t).width/2,lo=Math.max(X(ix[0]),PADL+w2),hi=Math.min(X(ix[ix.length-1]),V.W-V.pr-w2),x=(lo+hi)/2;if(lo<=hi&&x-w2>last+18){c.fillText(t,x,y0+88);last=x+w2}}}}
+ else{c.font='12px "Public Sans",system-ui,sans-serif';const m=Math.max(1,Math.ceil(96/w));let i=Math.max(0,Math.floor((-PADL-V.off)/w));i-=i%m;let last=-1e9;for(;i<n;i+=m){const x=X(i);if(x>V.W+40)break;if(x<-40)continue;const t=secTick(V.nodes[i]),w2=c.measureText(t).width/2;if(x-w2<Math.max(last+14,4)||x+w2>V.W-V.pr+PADR-4)continue;c.fillText(t,x,y0+88);last=x+w2}}
  const S=V.sel,H=V.hov;
  const line=(r,col,lw,al,from,p)=>{c.strokeStyle=col;c.lineWidth=lw;c.globalAlpha=al;arcPath(c,r,from,p??1);c.stroke()};
  if(S?.t==="node")for(const k of V.by[S.i]){const r=V.arcs[k];line(r,AC[r.c],0.9+2.6*r.t,0.4+0.6*r.t)}
@@ -278,9 +284,10 @@ function setChrome(){const g=V.g&&WGBY[V.g];$("b-titles").setAttribute("aria-pre
  $("where").innerHTML=g?`${esc(bigName(g))}<small>${esc(dot(smallName(g)))} ${esc(cap(count(g.sections,g.corpus)))} in force, in order from left to right.</small>`
   :`How federal law cites itself<small>All ${fmt(WG.length)} parts in reading order, from the Constitution on the left to the Supreme Court on the right.</small>`;
  $("where").classList.toggle("top",!g);
- $("key").innerHTML=V.lv==="titles"?`<span><span class="ln" style="background:${AC.law}"></span>Among statutes and other law</span><span><span class="ln" style="background:${AC.reg}"></span>Among regulations and agency guidance</span><span><span class="ln" style="background:${AC.mix}"></span>Between the two</span><span><span class="fb"></span>Faults found, under each title</span><p>Each line joins two parts of federal law that cite each other. Thicker lines carry more citations.</p>`
+ $("key").innerHTML=V.lv==="titles"?`<span><span class="ln" style="background:${AC.law}"></span>Among statutes and other law</span><span><span class="ln" style="background:${AC.reg}"></span>Among regulations and agency guidance</span><span><span class="ln" style="background:${AC.mix}"></span>Between the two</span><span><span class="fb"></span>Faults found, under each title</span><p>Thicker lines carry more citations.</p>`
   :`<span><span class="ln" style="background:${AC[sideOf(g.corpus)]}"></span>Citations between its ${esc(UNIT[g.corpus][1])}</span><span><span class="fb"></span>Faults found, under each one</span>`;
- $("help").textContent=V.lv==="titles"?"Click a line to see it alone, or a title to see all of its lines. Pinch, or scroll with Ctrl or ⌘ held, to zoom.":"Pinch, or scroll with Ctrl or ⌘ held, to zoom along the title, and drag to move. Click a line or a section."}
+ $("help").textContent=V.lv==="titles"?"Click a line to see it alone, or a title to see all of its lines. Pinch, or scroll with Ctrl or ⌘ held, to zoom.":"Pinch, or scroll with Ctrl or ⌘ held, to zoom along the title, and drag to move. Click a line or a section.";
+ if(V.W){geom();redraw(true);fitHelp()}}
 async function openTitle(g){if(!WGBY[g])return;clearSel();busy("Loading the sections…");try{await setSections(g)}catch(e){busy("Could not load this title. Reload the page to try again.");return}busy("");size();setChrome()}
 function showTitles(){clearSel();setTitles();size();setChrome()}
 async function goTo(id,gid,label){if(!gid&&WGBY[id]){if(V.lv!=="titles")showTitles();const i=V.nodes.indexOf(WGBY[id]);if(i>=0){reveal(i);selectNode(i)}return}
