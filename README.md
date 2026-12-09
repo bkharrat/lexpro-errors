@@ -1,6 +1,6 @@
 # lexpro-errors
 
-Live at https://lexpro-errors.pages.dev
+Live at https://faultsinthelaw.org
 
 An open-source site that makes sense of the errors in US federal law.
 

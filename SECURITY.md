@@ -14,3 +14,5 @@ What protects readers:
 The site is hosted on Cloudflare Pages, which sends the headers in `_headers`: the same policy plus `frame-ancestors 'none'` (no other site can frame this one), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, cross-origin isolation and HSTS. `scripts/cf-build.sh` copies only the served files into `dist/`, so build scripts and notes are not on the website. The security of the published site otherwise rests on the GitHub and Cloudflare accounts that own it: both should use two-factor sign-in.
 
 To report a problem, use "Report a vulnerability" under the repository's Security tab, or open an issue if it is not sensitive.
+
+Cloudflare adds its Web Analytics script to pages served on the custom domain. The content security policy blocks it, so it never runs and sends nothing.
