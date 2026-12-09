@@ -42,7 +42,7 @@ a{color:inherit}
 </style>
 <header class="mast">
   <p class="mark"><b>§</b> Federal law, mapped</p>
-  <nav class="tabs" aria-label="Views"><a href="#titles" id="t-titles">Where the faults are</a><a href="#web" id="t-web">Citations</a><a href="#about" id="t-about">About the data</a></nav>
+  <nav class="tabs" aria-label="Views"><a href="#titles" id="t-titles">Where the faults are</a><a href="#web" id="t-web">Citations</a><a href="#about" id="t-about">About the data and site</a></nav>
 </header>
 
 <style>
@@ -137,6 +137,7 @@ a{color:inherit}
     <div id="lb"></div>
     <p class="small">Counts are raw totals, so large titles rank high partly because they are large. Lexifina's own explorer traces faults to the law, rule or document that introduced them, but that tracing is not in its public-domain release, so this site does not yet rank the laws that caused faults.</p>
   </section>
+  <p class="credit">Compiled by Bilal Kharrat. Find him on <a href="https://x.com/bilal_kharrat" rel="me noopener">X</a> or <a href="https://www.linkedin.com/in/bilal-kharrat-536602205/" rel="me noopener">LinkedIn</a>.</p>
 </main>
 
 <style>
@@ -234,9 +235,20 @@ a{color:inherit}
 .about p,.about li{font-size:17px}
 .about table{margin:10px 0}
 .about td,.about th{padding:8px 10px}
+.colophon{margin:64px 0 0;padding-top:36px;border-top:1px solid var(--rule);text-align:center}
+.colophon .mk{font:400 26px/1 "Libre Caslon Text",Georgia,serif;color:var(--gold);margin:0}
+.colophon .lbl{margin:16px 0 4px;color:var(--mute);font-size:15px}
+.colophon .who{font:400 clamp(30px,4vw,38px)/1.1 "Libre Caslon Text",Georgia,serif;margin:0;letter-spacing:-.01em}
+.colophon .links{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 28px;margin:14px 0 0;font-size:16px}
+.colophon .links a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;border-bottom:1px solid var(--ink)}
+.colophon .links a:hover{border-bottom-width:2px}
+.colophon .note{color:var(--mute);font-size:15px;max-width:48ch;margin:14px auto 0}
+.colophon .set{color:var(--mute);font-size:13px;margin:26px 0 0}
+.credit{margin:0;padding:6px max(4vw,16px) 44px;color:var(--mute);font-size:14px;max-width:1240px}
+.credit a{color:var(--ink)}
 </style>
 <main id="v-about" class="about" hidden>
-  <h1>About the data</h1>
+  <h1>About the data and site</h1>
   <p>Every fault on this site comes from Lexifina's <a href="https://github.com/lexifina/lean-us-law">lean-us-law</a> project, which wrote the federal law of the United States in force in Lean 4, a language whose proof checker can test what the text says about itself. Lexifina dedicated the data to the public domain (CC0 1.0). This site is not made by Lexifina.</p>
   <p id="about-source"></p>
   <h2>How each fault is known</h2>
@@ -248,6 +260,14 @@ a{color:inherit}
   <p id="about-web"></p>
   <h2>What is not here yet</h2>
   <p>Lexifina's own explorer traces faults to the law, rule or document that introduced them. That tracing is not part of the public-domain release, so this site leaves it out until it is.</p>
+  <section class="colophon" aria-label="Who made this site">
+    <p class="mk" aria-hidden="true">§</p>
+    <p class="lbl">Compiled by</p>
+    <p class="who">Bilal Kharrat</p>
+    <p class="links"><a href="https://x.com/bilal_kharrat" rel="me noopener">@bilal_kharrat on X</a><a href="https://www.linkedin.com/in/bilal-kharrat-536602205/" rel="me noopener">Bilal Kharrat on LinkedIn</a></p>
+    <p class="note">Corrections, questions and ideas are welcome on either. The findings are Lexifina's. This site, which maps and explains them, is independent of Lexifina.</p>
+    <p class="set">Set in Libre Caslon Text and Public Sans, the typeface of the federal government.</p>
+  </section>
 </main>
 
 <script src="js/app.js"></script>

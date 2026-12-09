@@ -2,6 +2,8 @@
 
 Live at https://faultsinthelaw.org
 
+Made by Bilal Kharrat ([X](https://x.com/bilal_kharrat), [LinkedIn](https://www.linkedin.com/in/bilal-kharrat-536602205/)). The findings are Lexifina's; this site is independent of Lexifina.
+
 An open-source site that makes sense of the errors in US federal law.
 
 In December 2026, Lexifina encoded all federal law in force (the Constitution, the U.S. Code and the Code of Federal Regulations, about 302,000 sections with 1.2 million cross-references) in the Lean proof assistant. Their checks found thousands of faults, and 2,365 logic errors were confirmed on a second reading. Many of these errors trace back to a later law that changed something it did not mention. Their data is public domain (CC0) at [lexifina/lean-us-law](https://github.com/lexifina/lean-us-law).
