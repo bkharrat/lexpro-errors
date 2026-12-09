@@ -11,6 +11,6 @@ What protects readers:
 
 `python3 scripts/security_check.py` tests this. It fills every data file with script-injection payloads and bad links, drives the page in a headless browser with the policy turned off, and fails if anything runs or any link escapes. Run it after any change to `index.html` or `js/app.js`.
 
-What the site cannot do for itself: GitHub Pages does not let a site set HTTP headers, so the policy is delivered in a meta tag, which cannot forbid other sites from framing this one. The page has nothing to click that changes anything, so framing gains an attacker nothing. The security of the published site otherwise rests on the GitHub account that owns the repository.
+The site is hosted on Cloudflare Pages, which sends the headers in `_headers`: the same policy plus `frame-ancestors 'none'` (no other site can frame this one), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, cross-origin isolation and HSTS. `scripts/cf-build.sh` copies only the served files into `dist/`, so build scripts and notes are not on the website. The security of the published site otherwise rests on the GitHub and Cloudflare accounts that own it: both should use two-factor sign-in.
 
 To report a problem, use "Report a vulnerability" under the repository's Security tab, or open an issue if it is not sensitive.

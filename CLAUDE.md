@@ -69,7 +69,7 @@ Introducing law: Lexifina's explorer (lexifina.com/watch/us-law-errors) traces f
 3. Done: real citations and rules, drawn as arcs. Next: section headings (eCFR API structure JSON, U.S. Code XML) so sections have names, and CFR part names. A possible addition: draw the faulty citations between titles (links.json) as their own red arcs.
 4. Laws that broke laws: get Lexifina's permission to reuse their introducing-law tracing (or ask them to add it to the CC0 repo), or derive it ourselves from the U.S. Code's amendment notes and the CFR's source notes. Then add the leaderboard back.
 5. Add a way for readers to report a finding they think is wrong.
-6. Host it on GitHub Pages.
+6. Hosting: Cloudflare Pages, built from this repo's main branch. Build command `bash scripts/cf-build.sh`, output directory `dist`, no framework. `_headers` sets the security headers (keep it in step with the meta CSP in index.html). Each push to main redeploys.
 
 ## Working with Bilal
 
