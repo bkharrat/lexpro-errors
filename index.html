@@ -122,6 +122,8 @@ a{color:inherit}
 .krow .bar i{display:block;height:100%;background:var(--ink);border-radius:2px}
 .flist{list-style:none;margin:6px 0 16px;padding:0}
 .flist li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.fhn{color:var(--mute)}
+.fhn.blk{display:block;font-size:13px;line-height:1.35;margin-top:2px}
 .kind{font-size:13px;display:block;color:var(--mute)}
 .kind.logic{color:var(--red)}
 .go{height:44px;padding:0 18px;border-radius:6px;border:0;background:var(--green);color:#f3e7c4;font-weight:500;cursor:pointer}
@@ -149,6 +151,7 @@ a{color:inherit}
 .tip{position:absolute;z-index:5;pointer-events:none;background:#0f1e18;border:1px solid #2f4d40;color:#eef2ea;padding:6px 10px;border-radius:6px;font-size:14px;max-width:340px;line-height:1.35}
 .tip b{font-family:"Libre Caslon Text",serif;font-weight:400}
 .tip span{display:block;color:#b9c7bd;font-size:13px}
+.tip .hn{color:#eef2ea;font-size:14px;margin:1px 0 2px}
 .find{position:absolute;top:16px;left:16px;z-index:3;width:min(360px,calc(100% - 32px))}
 .find input{width:100%;height:46px;border-radius:8px;border:1px solid #2f4d40;background:#0f1e18;color:#eef2ea;padding:0 14px;font-size:16px}
 .find input::placeholder{color:#7f9488}
@@ -183,7 +186,10 @@ a{color:inherit}
 .insp ul{list-style:none;margin:0;padding:0}
 .insp li.lk{border-bottom:1px solid var(--rule)}
 .insp li.lk button{width:100%;text-align:left;background:none;border:0;padding:9px 0;display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:15px;min-height:42px;color:inherit}
-.insp li.lk button:hover span:first-child{text-decoration:underline}
+.insp li.lk button:hover span:first-child:not(.lt),.insp li.lk button:hover .lt .cite{text-decoration:underline}
+.lt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lk .hn{font-size:13px;line-height:1.35;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.insp p.hd{font-size:17px;line-height:1.4;margin:2px 30px 8px 0;color:var(--ink)}
 .insp li.lk .c{color:var(--mute);font-family:"Libre Caslon Text",serif;white-space:nowrap}
 .ends{margin:0 30px 4px 0!important}
 .ends li{display:flex;flex-direction:column;padding:7px 0;border-bottom:1px solid var(--rule)}
@@ -258,6 +264,8 @@ a{color:inherit}
   <table><tbody id="about-fam"></tbody></table>
   <h2>What the arcs show</h2>
   <p id="about-web"></p>
+  <h2>Where the section names come from</h2>
+  <p id="about-names"></p>
   <h2>What is not here yet</h2>
   <p>Lexifina's own explorer traces faults to the law, rule or document that introduced them. That tracing is not part of the public-domain release, so this site leaves it out until it is.</p>
   <section class="colophon" aria-label="Who made this site">

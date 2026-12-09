@@ -24,5 +24,24 @@
   "purpose": 46231,
   "other": 43469
  },
- "sections": 314802
+ "sections": 314802,
+ "sections_on_map": 314814,
+ "sections_with_heading": {
+  "cfr": 223984,
+  "const": 0,
+  "fr": 1352,
+  "pl": 32867,
+  "pres": 2769,
+  "scotus": 930,
+  "usc": 50975
+ },
+ "sections_on_map_by_corpus": {
+  "cfr": 224084,
+  "const": 34,
+  "fr": 1352,
+  "pl": 34445,
+  "pres": 2769,
+  "scotus": 1155,
+  "usc": 50975
+ }
 }

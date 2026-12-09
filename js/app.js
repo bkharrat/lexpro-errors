@@ -1,6 +1,8 @@
 "use strict";
 {
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* a heading as HTML: escaped whole, then only its subscripts and superscripts ("NO<sub>X</sub>") made tags again */
+const rich=s=>esc(s).replace(/&lt;(\/?)(sub|sup)&gt;/g,"<$1$2>");
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString("en-US");
 /* Links out go only to the official publishers of the law. build_data.py enforces the same list. */
@@ -20,7 +22,7 @@ let S,GROUPS,GBY,LINKS,UNITS=null,famSel="",openG=null;
 const cache={};
 async function getJSON(p){const r=await fetch(p);if(!r.ok)throw new Error(p+" "+r.status);return r.json()}
 async function faultsOf(g){if(!cache[g]){const d=await getJSON(`site-data/faults/${encodeURIComponent(g)}.json`);cache[g]=d.rows.map(r=>Object.fromEntries(d.fields.map((f,i)=>[f,r[i]])))}return cache[g]}
-async function units(){if(!UNITS){const d=await getJSON("site-data/units.json");UNITS=d.rows.map(r=>({u:r[0],label:r[1],g:r[2],n:r[3],logic:r[4],proved:r[5]}))}return UNITS}
+async function units(){if(!UNITS){const d=await getJSON("site-data/units.json");UNITS=d.rows.map(r=>({u:r[0],label:r[1],g:r[2],n:r[3],logic:r[4],proved:r[5],name:r[6]||""}))}return UNITS}
 const corp=g=>g.corpus==="usc"?"usc":g.corpus==="cfr"?"cfr":"other";
 const cnt=g=>famSel?g.by_family[famSel]:g.faults;
 
@@ -73,7 +75,7 @@ async function fillDetail(g){const el=$("dbody");if(!el)return;
  const pick=fs.filter(f=>!famSel||f.family===famSel).sort((a,b)=>(b.family==="logic")-(a.family==="logic")||(b.basis==="proved")-(a.basis==="proved")).slice(0,6);
  el.innerHTML=`<div class="kinds">${kinds.map(([k,n])=>`<div class="krow"><span>${esc(KIND[k]||k)}</span><span class="cite">${fmt(n)}</span><span class="bar"><i style="width:${(n/kmax*100).toFixed(1)}%"></i></span></div>`).join("")}</div>
  <strong style="font-size:15px">${famSel?"Some of its "+FAM[famSel][0].toLowerCase()+" faults":"Some of its faults, logic faults first"}</strong>
- <ul class="flist">${pick.map(f=>`<li><span class="kind ${f.family==="logic"?"logic":""}">${esc(KIND[f.kind]||f.kind)}. ${esc(BASIS[f.basis][0])}</span><span class="cite">${esc(f.citation)}</span>: ${esc(f.explanation)}${safeUrl(f.official_url)?` <a href="${esc(f.official_url)}">Official text</a>`:""}</li>`).join("")}</ul>
+ <ul class="flist">${pick.map(f=>`<li><span class="kind ${f.family==="logic"?"logic":""}">${esc(KIND[f.kind]||f.kind)}. ${esc(BASIS[f.basis][0])}</span><span class="cite">${esc(f.citation)}</span>${hd(f.name)?` <span class="fhn">(${rich(hd(f.name))})</span>`:""}: ${esc(f.explanation)}${safeUrl(f.official_url)?` <a href="${esc(f.official_url)}">Official text</a>`:""}</li>`).join("")}</ul>
  <button class="go" data-web="${esc(g.id)}">Show its citations</button>`}
 function toggle(id,fromShelf){openG=openG===id?null:id;drawShelf();drawLedger();const d=$("detail");if(openG&&d){const c=document.querySelector(`.cell[data-g="${CSS.escape(id)}"]`);(fromShelf?c:d).scrollIntoView({block:fromShelf?"start":"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}}
 $("fams").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;famSel=b.dataset.f;drawFams();drawShelf();drawLedger()});
@@ -94,6 +96,10 @@ const isCode=g=>g.corpus==="usc"||g.corpus==="cfr";
 const bigName=g=>isCode(g)?g.name:g.label;
 const smallName=g=>isCode(g)?g.label:g.name;
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+/* a section's official heading: "" when its source gives none, two when two sections in force share its number */
+const hd=n=>Array.isArray(n)?n.join("; "):n||"";
+const hdLong=n=>Array.isArray(n)?`Two sections in force share this number: ${n.join("; ")}.`:n||"";
+const hdLine=(n,c="hn")=>hd(n)?`<span class="${c}">${rich(hd(n))}</span>`:"";
 const inText=g=>isCode(g)?g.short:g.corpus==="const"?"the Constitution":g.corpus==="scotus"?"Supreme Court holdings":g.label.charAt(0).toLowerCase()+g.label.slice(1);
 const count=(n,c)=>`${fmt(n)} ${n===1?UNIT[c][0]:UNIT[c][1]}`;
 const pct=v=>v>=1?"all":v>0.99?"more than 99%":v<0.01?"less than 1%":Math.round(v*100)+"%";
@@ -181,7 +187,7 @@ const inZone=y=>y>=V.y0-6&&y<=V.y0+80;
 function pt(e){const b=TX.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top,cx:e.clientX,cy:e.clientY}}
 function tipFor(h){if(h.t==="arc"){const r=V.arcs[h.k];return`<b>${esc(endName(r.a))} and ${esc(endName(r.b))}</b><span>${fmt(r.n)} citation${r.n===1?"":"s"}. Click to see this line alone.</span>`}
  const u=V.nodes[h.i];if(V.lv==="titles")return`<b>${esc(bigName(u))}</b><span>${esc(u.short)}. ${count(u.sections,u.corpus)}, ${fmt(u.faults)} fault${u.faults===1?"":"s"}.</span>`;
- return`<b>${esc(u.label)}</b><span>${u.rules?fmt(u.rules)+" rule"+(u.rules===1?"":"s")+" read":"No rules read"}${u.faults?`, ${fmt(u.faults)} fault${u.faults===1?"":"s"}`:""}.</span>`}
+ return`<b>${esc(u.label)}</b>${hdLine(u.name)}<span>${u.rules?fmt(u.rules)+" rule"+(u.rules===1?"":"s")+" read":"No rules read"}${u.faults?`, ${fmt(u.faults)} fault${u.faults===1?"":"s"}`:""}.</span>`}
 function hover(p){let h=null;if(inZone(p.y)){const i=nodeAt(p.x);if(i>=0)h={t:"node",i}}if(!h){const k=arcAt(p.x,p.y);if(k>=0&&!(V.sel?.t==="arc"&&V.sel.k===k))h={t:"arc",k}}
  if(h?.t!==V.hov?.t||h?.i!==V.hov?.i||h?.k!==V.hov?.k){V.hov=h;redraw(false)}
  TX.style.cursor=h||(V.sel&&V.sel.t==="arc"&&arcAt(p.x,p.y)>=0)?"pointer":V.k>1?"grab":"";setTip(h?tipFor(h):"",p.cx,p.cy)}
@@ -224,7 +230,7 @@ async function pairTitles(r,t){const[pi,qi,pq,qp]=r.ab>=r.ba?[r.a,r.b,r.ab,r.ba]
  openInsp(head);const[pp,qq]=await Promise.all([pairsOf(P.id),pairsOf(Q.id)]);if(t!==tok)return;
  const a=pp[Q.id]||{},b=qq[P.id]||{};let h=head;
  if(a.n)h+=`<p>${esc(dot(`${cap(nOf(a.ns,P))} ${a.ns===1?"cites":"cite"} ${nOf(a.nt,Q)}`))} That is ${pct(a.n/P.refs_out)} of all the citations from ${esc(inText(P))} to the rest of federal law.</p>`;
- if(a.to?.length)h+=`<h3>Named most in ${esc(inText(Q))}</h3><ul>${a.to.map(([lab,n,u])=>`<li class="lk"><button data-go="${esc(u)}" data-gg="${esc(Q.id)}"><span class="cite">${esc(lab)}</span><span class="c">${fmt(n)}</span></button></li>`).join("")}</ul>`;
+ if(a.to?.length)h+=`<h3>Named most in ${esc(inText(Q))}</h3><ul>${a.to.map(([lab,n,u,nm])=>`<li class="lk"><button data-go="${esc(u)}" data-gg="${esc(Q.id)}"><span class="lt"><span class="cite">${esc(lab)}</span>${hdLine(nm)}</span><span class="c">${fmt(n)}</span></button></li>`).join("")}</ul>`;
  if(a.fn||b.fn){const big=(a.fn||0)>=(b.fn||0)?a:b;h+=`<h3>Faults between them</h3>${a.fn?faultLine(a,P,Q):""}${b.fn?faultLine(b,Q,P):""}${big.fx?.length?faultHtml(big.fx[0]):""}`}
  h+=`<div class="acts"><button class="more" data-open="${esc(P.id)}">Open ${esc(P.short)}</button><button class="more" data-open="${esc(Q.id)}">Open ${esc(Q.short)}</button></div>`;
  openInsp(h)}
@@ -241,25 +247,26 @@ function ruleHtml(r){const[k,who,what,cond,exc,when,amt,scope,path]=r;const bits
 function officialUrl(u){const s=u.split("/").map(encodeURIComponent);let r="";if(s[2]==="cfr"&&s[4]&&s[4][0]==="s")r=`https://www.ecfr.gov/current/title-${s[3].slice(1)}/section-${s[4].slice(1)}`;else if(s[2]==="usc"&&s[4])r=`https://www.govinfo.gov/link/uscode/${s[3].slice(1)}/${s[4].slice(1)}?type=usc&year=mostrecent&link-type=html`;else if(s[2]==="pl")r=`https://www.govinfo.gov/link/plaw/${s[3]}/public/${s[4]}?link-type=html`;else if(s[2]==="fr"||(s[2]==="pres"&&["det","memo","notice"].includes(s[3])))r=`https://www.federalregister.gov/d/${s[4]}`;else{const m=s[2]==="const"&&/^(amdt|art)(\d+)$/.exec(s[3]);if(m)r=`https://constitution.congress.gov/browse/${m[1]==="amdt"?"amendment":"article"}-${m[2]}/`}return safeUrl(r)}
 async function rulesFor(u){if(u.chunk<0)return null;try{return(await rulesOf(V.g,u.chunk))[u.unit]||null}catch(e){return null}}
 async function inspectSection(i,t){const u=V.data.rows[i],g=WGBY[V.g],url=officialUrl(u.unit);
- openInsp(`<h2 class="cite">${esc(u.label)}</h2><p class="sub2">${esc(bigName(g))}</p>`);
+ const top=`<h2 class="cite">${esc(u.label)}</h2>${u.name?`<p class="hd">${rich(hdLong(u.name))}</p>`:""}<p class="sub2">${esc(bigName(g))}</p>`;
+ openInsp(top);
  const rr=await rulesFor(u);const fs=u.faults?(await faultsOf(V.g)).filter(f=>f.unit===u.unit).sort((a,b)=>(b.family==="logic")-(a.family==="logic")):[];if(t!==tok)return;
  let rh;if(rr){const shown=rr.top.length,rest=u.rules-shown,kl=Object.entries(rr.kinds).map(([k,c])=>`${fmt(c)} ${c===1?KN[k][0].toLowerCase():KN[k][1]}`),kt=kl.length>1?kl.slice(0,-1).join(", ")+" and "+kl[kl.length-1]:kl[0];
   rh=`<h3>What it says</h3>${rr.top.map(ruleHtml).join("")}${rest>0?`<p class="note2">Showing ${fmt(shown)} of its ${fmt(u.rules)} rules: ${kt}.</p>`:""}<p class="note2">Rules as Lexifina's build reads them, not proved. ${url?`<a href="${esc(url)}">Read the official text</a>.`:""}</p>`}
  else rh=`<p class="note2">No rules were read for this section.${url?` <a href="${esc(url)}">Read the official text</a>.`:""}</p>`;
  const ks=V.by[i].map(k=>{const r=V.arcs[k],o=r.a===i?r.b:r.a;return{k,o,out:r.a===i?r.ab:r.ba,inn:r.a===i?r.ba:r.ab}});
  const outs=ks.filter(x=>x.out).sort((x,y)=>y.out-x.out),ins=ks.filter(x=>x.inn).sort((x,y)=>y.inn-x.inn);
- const lk=(l,f)=>l.slice(0,5).map(x=>`<li class="lk"><button data-pick="${x.k}"><span class="cite">${esc(V.data.rows[x.o].label)}</span><span class="c">${fmt(x[f])}</span></button></li>`).join("");
- const fh=fs.length?`<h3>${fmt(fs.length)} fault${fs.length===1?"":"s"} found here</h3>${faultHtml(fs[0])}${fs.length>1?`<div id="morefaults" hidden>${fs.slice(1,30).map(faultHtml).join("")}${fs.length>30?`<p class="meta">And ${fmt(fs.length-30)} more.</p>`:""}</div><button class="more" data-more="morefaults">Show the other ${fmt(fs.length-1)}</button>`:""}`:"";
+ const lk=(l,f)=>l.slice(0,5).map(x=>`<li class="lk"><button data-pick="${x.k}"><span class="lt"><span class="cite">${esc(V.data.rows[x.o].label)}</span>${hdLine(V.data.rows[x.o].name)}</span><span class="c">${fmt(x[f])}</span></button></li>`).join("");
+ const fh=fs.length?`<h3>${fmt(fs.length)} fault${fs.length===1?"":"s"} found here</h3>${faultHtml(fs[0],true)}${fs.length>1?`<div id="morefaults" hidden>${fs.slice(1,30).map(f=>faultHtml(f,true)).join("")}${fs.length>30?`<p class="meta">And ${fmt(fs.length-30)} more.</p>`:""}</div><button class="more" data-more="morefaults">Show the other ${fmt(fs.length-1)}</button>`:""}`:"";
  const ch=outs.length?`<h3>Cites most, in this title</h3><ul>${lk(outs,"out")}</ul>`:"";const cb=ins.length?`<h3>Cited most by, in this title</h3><ul>${lk(ins,"inn")}</ul>`:"";
  const other=u.cites>outs.length||u.cited_by>ins.length?`<p class="note2">Across all of federal law, ${fmt(u.cited_by)} ${u.cited_by===1?"section or document cites":"sections or documents cite"} it, and it cites ${u.cites?fmt(u.cites):"none"}.</p>`:"";
- openInsp(`<h2 class="cite">${esc(u.label)}</h2><p class="sub2">${esc(bigName(g))}</p>${rh}${fh}${ch}${cb}${other}`)}
+ openInsp(`${top}${rh}${fh}${ch}${cb}${other}`)}
 async function pairSections(r,t){const R=V.data.rows,[pi,qi,pq,qp]=r.ab>=r.ba?[r.a,r.b,r.ab,r.ba]:[r.b,r.a,r.ba,r.ab],P=R[pi],Q=R[qi];
- const head=`<ul class="ends">${[P,Q].map(u=>`<li><span class="nmx">${esc(u.label)}</span></li>`).join("")}</ul><p class="tally"><b>${fmt(r.n)}</b><span>citation${r.n===1?"":"s"} between them</span></p><p>${esc(dirLine(P.label,Q.label,pq,qp,r.n))}</p>`;
+ const head=`<ul class="ends">${[P,Q].map(u=>`<li><span class="nmx">${esc(u.label)}</span>${hdLine(u.name,"ctx")}</li>`).join("")}</ul><p class="tally"><b>${fmt(r.n)}</b><span>citation${r.n===1?"":"s"} between them</span></p><p>${esc(dirLine(P.label,Q.label,pq,qp,r.n))}</p>`;
  openInsp(head);const[rp,rq]=await Promise.all([rulesFor(P),rulesFor(Q)]);
  const fs=P.faults||Q.faults?(await faultsOf(V.g)).filter(f=>(f.unit===P.unit&&f.target_unit===Q.unit)||(f.unit===Q.unit&&f.target_unit===P.unit)):[];if(t!==tok)return;
  const says=(u,rr,ix)=>{const url=officialUrl(u.unit);return`<h3>What ${esc(u.label)} says</h3>${rr&&rr.top.length?ruleHtml(rr.top[0])+(u.rules>1?`<p class="note2">The first of its ${fmt(u.rules)} rules as Lexifina's build reads them.</p>`:""):`<p class="note2">No rules were read for this section.</p>`}<p class="note2">${url?`<a href="${esc(url)}">Read the official text</a>. `:""}<button class="linkish" data-node="${ix}">See all its citations</button></p>`};
- openInsp(head+(fs.length?`<h3>Faults on this citation</h3>${fs.slice(0,3).map(faultHtml).join("")}`:"")+says(P,rp,pi)+says(Q,rq,qi))}
-function faultHtml(f){return`<div class="fault ${f.family==="logic"?"logic":""}"><p class="meta">${esc(FAM[f.family][0])}: ${esc(KIND[f.kind]||f.kind)}${f.severity?`, severity ${esc(f.severity)}`:""}</p><p><span class="cite">${esc(f.citation)}</span></p><p>${esc(f.explanation)}</p>${f.words?`<p class="q">“${esc(f.words.length>260?f.words.slice(0,257)+"…":f.words)}”</p>`:""}${f.target_citation?`<p class="meta">Names ${f.target_unit&&f.target_group&&WGBY[f.target_group]?`<button class="linkish" data-go="${esc(f.target_unit)}" data-gg="${esc(f.target_group)}">${esc(f.target_citation)}</button>`:esc(f.target_citation)}</p>`:""}<p class="meta">${esc(BASIS[f.basis][0])}${srcText(f.source)?`: ${esc(srcText(f.source))}`:""}.${f.in_force?"":" The provision is not in force in Lexifina's build."}</p>${f.screen_note?`<p class="meta">Lexifina's screen of the text found reason for doubt: ${esc(f.screen_note)}</p>`:""}${safeUrl(f.official_url)?`<p class="meta"><a href="${esc(f.official_url)}">Read the official text</a></p>`:""}</div>`}
+ openInsp(head+(fs.length?`<h3>Faults on this citation</h3>${fs.slice(0,3).map(f=>faultHtml(f)).join("")}`:"")+says(P,rp,pi)+says(Q,rq,qi))}
+function faultHtml(f,here){return`<div class="fault ${f.family==="logic"?"logic":""}"><p class="meta">${esc(FAM[f.family][0])}: ${esc(KIND[f.kind]||f.kind)}${f.severity?`, severity ${esc(f.severity)}`:""}</p><p><span class="cite">${esc(f.citation)}</span>${!here&&hd(f.name)?`<span class="fhn blk">${rich(hd(f.name))}</span>`:""}</p><p>${esc(f.explanation)}</p>${f.words?`<p class="q">“${esc(f.words.length>260?f.words.slice(0,257)+"…":f.words)}”</p>`:""}${f.target_citation?`<p class="meta">Names ${f.target_unit&&f.target_group&&WGBY[f.target_group]?`<button class="linkish" data-go="${esc(f.target_unit)}" data-gg="${esc(f.target_group)}">${esc(f.target_citation)}</button>`:esc(f.target_citation)}</p>`:""}<p class="meta">${esc(BASIS[f.basis][0])}${srcText(f.source)?`: ${esc(srcText(f.source))}`:""}.${f.in_force?"":" The provision is not in force in Lexifina's build."}</p>${f.screen_note?`<p class="meta">Lexifina's screen of the text found reason for doubt: ${esc(f.screen_note)}</p>`:""}${safeUrl(f.official_url)?`<p class="meta"><a href="${esc(f.official_url)}">Read the official text</a></p>`:""}</div>`}
 
 /* moving between levels */
 function busy(t){$("busy").hidden=!t;$("busy").textContent=t||""}
@@ -287,8 +294,8 @@ async function search(){const raw=$("wq").value,q=norm(raw),R=$("wres");if(q.len
  const out=[];const m=/^(\d+)\s*(usc|cfr)\s*(?:part\s*)?([0-9][\w.\-()]*)?$/.exec(q);
  if(m){const g=`${m[2]}-${m[1]}`;if(WGBY[g]){if(m[3]){const s=m[3].replace(/\(.*$/,""),unit=`/us/${m[2]}/t${m[1]}/s${s}`;out.push({id:unit,g,label:`${m[1]} ${m[2]==="usc"?"U.S.C.":"CFR"} ${s}`,meta:"Go to section"})}out.push({id:g,label:`${bigName(WGBY[g])}, ${WGBY[g].short}`,meta:count(WGBY[g].sections,WGBY[g].corpus)})}}
  for(const g of WG)if(out.length<6&&!out.some(o=>o.id===g.id)&&norm(g.label+" "+g.short+" "+g.name).includes(q))out.push({id:g.id,label:`${bigName(g)}, ${g.short}`,meta:count(g.sections,g.corpus)});
- if(!m)for(const u of(await units()))if(out.length<12&&(norm(u.label).startsWith(q)||norm(u.label).includes(" "+q)))out.push({id:u.u,g:u.g,label:u.label,meta:`${u.n} fault${u.n===1?"":"s"}`});
- R.hidden=false;R.innerHTML=out.length?out.map(a=>`<li><button data-id="${esc(a.id)}" data-g="${esc(a.g||"")}"><span>${esc(a.label)}</span><small>${esc(a.meta)}</small></button></li>`).join(""):`<li style="color:#9fb0a6;padding:8px 10px">Nothing matches that. Try a title number, a name, or a citation like 26 U.S.C. 61.</li>`;
+ if(!m)for(const u of(await units()))if(out.length<12&&(norm(u.label).startsWith(q)||norm(u.label).includes(" "+q)))out.push({id:u.u,g:u.g,label:u.label,meta:`${hd(u.name)?hd(u.name)+". ":""}${u.n} fault${u.n===1?"":"s"}`});
+ R.hidden=false;R.innerHTML=out.length?out.map(a=>`<li><button data-id="${esc(a.id)}" data-g="${esc(a.g||"")}"><span>${esc(a.label)}</span><small>${rich(a.meta)}</small></button></li>`).join(""):`<li style="color:#9fb0a6;padding:8px 10px">Nothing matches that. Try a title number, a name, or a citation like 26 U.S.C. 61.</li>`;
  R.querySelectorAll("button").forEach(b=>b.onclick=()=>{R.hidden=true;const id=b.dataset.id,g=b.dataset.g;if(g&&id.startsWith("/us/"))goTo(id,g,b.querySelector("span").textContent);else goTo(id)})}
 async function enterWeb(){if(!webReady){busy("Loading the map…");try{await loadWeb()}catch(e){busy("Could not load the map data. Reload the page to try again.");return}busy("");
   setTitles();webReady=true;new ResizeObserver(()=>{if(!$("v-web").hidden)size()}).observe($("stage"));if(document.fonts)document.fonts.ready.then(()=>redraw(false))}
@@ -299,6 +306,8 @@ async function enterWeb(){if(!webReady){busy("Loading the map…");try{await loa
 function drawAbout(){const s=S.source;
  $("about-source").innerHTML=`This build uses lean-us-law at commit <a href="${esc(s.repo)}/tree/${esc(s.commit)}"><span class="cite">${esc(s.commit.slice(0,7))}</span></a> (${esc(s.commit_date)}): ${fmt(S.faults)} faults in ${fmt(S.units_with_faults)} sections and documents. Lexifina's build covers ${fmt(S.provisions_in_force)} provisions in force across the Constitution, the U.S. Code, the Code of Federal Regulations, statutes outside the Code, presidential instruments, Supreme Court holdings and agency guidance, and proves that ${fmt(S.references_checked)} cross-references name a provision that exists and is in force.`;
  $("about-web").textContent=`Every part of federal law sits on one line in reading order: the Constitution, the U.S. Code title by title, statutes outside the Code, presidential instruments, the Code of Federal Regulations, agency guidance and Supreme Court holdings. An arc joins two parts when a provision in one names a provision in the other, as Lexifina's build reads the words and checks them against the structure of the law; it reads ${fmt(TOT.references)} citations in all. ${fmt(TOT.references_between_titles)} of them run between two different parts and are the arcs on the first view. ${fmt(TOT.references_within_titles)} run between two sections of the same part and appear when you open it. The other ${fmt(TOT.references_within_a_section)} are one paragraph of a section citing another paragraph of the same section, and are not drawn. An arc's color says whether it runs among statutes and other law, among regulations and agency guidance, or between the two, and the red bars below the line count the faults found in each part. Opening a title lays its sections along the same line with the citations among them. Choosing an arc shows how many citations run each way, the sections named most, and the faults in one part that point at the other. The rules shown for a section are Lexifina's reading of what it requires, forbids, allows, defines or does, out of the ${fmt(TOT.rules)} rules its build reads. They are summaries made in reading, not proofs, so each section links to the official text. The layout follows Chris Harrison and Christoph Römhild's 2007 arc diagram of the Bible's cross-references.`;
+ {const on=TOT.sections_on_map_by_corpus||{},hn=TOT.sections_with_heading||{},none=c=>(on[c]||0)-(hn[c]||0),all=Object.values(on).reduce((a,b)=>a+b,0),named=Object.values(hn).reduce((a,b)=>a+b,0);
+  $("about-names").textContent=`A section's name is its official heading. Those of the U.S. Code come from the Office of the Law Revision Counsel's release point 119-149, and those of the Code of Federal Regulations from the eCFR as it stood on December 3, 2026: the versions Lexifina's build read. Statutes outside the Code, presidential documents, agency guidance and Supreme Court cases carry the names Lexifina's files give them; where those files cut a name at 120 characters, the rest is taken from the same source, the Code's notes, the public law or the Federal Register. ${fmt(named)} of the ${fmt(all)} sections and documents on the map have a name. The Constitution's ${fmt(on.const||0)} provisions are known by their citations, ${fmt(none("pl"))} statute sections and ${fmt(none("scotus"))} Supreme Court holdings have no name in Lexifina's files, and ${fmt(none("cfr"))} regulation sections and appendices have no heading beyond their number or designation. Footnote marks are left out. Where Congress gave two sections in force the same number, both headings are shown.`}
  $("about-basis").innerHTML=["proved","mechanical","reading"].map(b=>`<tr><td class="cite n">${fmt(S.by_basis[b])}</td><td><strong>${esc(BASIS[b][0])}.</strong> ${esc(BASIS[b][1])}</td></tr>`).join("");
  $("about-fam").innerHTML=FAMS.map(f=>`<tr><td class="cite n">${fmt(S.by_family[f])}</td><td><strong>${esc(FAM[f][0])}.</strong> ${esc(FAM[f][1])}</td></tr>`).join("")}
 

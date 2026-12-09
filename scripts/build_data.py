@@ -15,6 +15,9 @@ Output (committed, served by the site):
   site-data/units.json       every section (or document) with a fault, for search
   site-data/faults/<g>.json  every fault in group g
 
+Each fault row and each units.json row carries its section's official heading ("name"), from
+data/headings.json (scripts/build_headings.py).
+
 Every count the site shows is computed here and checked against Lexifina's own
 summary; the script stops on any mismatch.
 """
@@ -127,8 +130,16 @@ def group_info(g):
 FAMILIES = ["reference", "numbering", "wording", "logic", "outdated"]
 BASES = ["proved", "mechanical", "reading"]
 
+def load_headings():
+    """Official section headings (scripts/build_headings.py); a unit with none gets ""."""
+    path = os.path.join(DATA, "headings.json")
+    if not os.path.exists(path):
+        fail("no data/headings.json: run scripts/fetch-headings.sh and scripts/build_headings.py first")
+    return json.load(open(path, encoding="utf-8"))["names"]
+
 def main():
     commit = open(os.path.join(DATA, "COMMIT")).read().strip()
+    heads = load_headings()
     rows = list(csv.DictReader(open(os.path.join(DATA, "faults.csv"), encoding="utf-8", newline="")))
     official = json.load(open(os.path.join(DATA, "results_summary.json")))
     build = json.load(open(os.path.join(DATA, "build_summary.json")))
@@ -190,7 +201,7 @@ def main():
 
     FIELDS = ["id", "unit", "citation", "family", "kind", "basis", "severity", "explanation", "words",
               "target_citation", "target_unit", "target_unit_label", "target_group", "official_url", "source", "where", "cause",
-              "shape", "in_force", "screen_note", "lean_decl", "featured"]
+              "shape", "in_force", "screen_note", "lean_decl", "featured", "name"]
     groups = []
     for g, items in per_group.items():
         info = group_info(g)
@@ -211,7 +222,7 @@ def main():
             out.append([r["id"], u, r["citation"], r["family"], r["kind"], r["basis"], r["severity"],
                         r["explanation"], r["words"], r["target_citation"], tu or "", unit_label.get(tu, "") if tu else "", tg or "",
                         r["official_url"], r["source"], r["where"], r["cause"], r["shape"],
-                        r["in_force"] == "true", r["screen_note"], r["lean_decl"], r["featured"] == "true"])
+                        r["in_force"] == "true", r["screen_note"], r["lean_decl"], r["featured"] == "true", heads.get(u, "")])
         with open(os.path.join(OUT, "faults", f"{g}.json"), "w", encoding="utf-8") as fh:
             json.dump({"fields": FIELDS, "rows": out}, fh, ensure_ascii=False, separators=(",", ":"))
 
@@ -266,8 +277,8 @@ def main():
     json.dump(groups, open(os.path.join(OUT, "groups.json"), "w"), separators=(",", ":"))
     json.dump([[a, b, n] for (a, b), n in sorted(links.items())], open(os.path.join(OUT, "links.json"), "w"), separators=(",", ":"))
     ulist = sorted(units.values(), key=lambda u: (u["g"], u["u"]))
-    json.dump({"fields": ["unit", "label", "group", "faults", "logic", "proved"],
-               "rows": [[u["u"], u["label"], u["g"], u["n"], u["fam"]["logic"], u["bas"]["proved"]] for u in ulist]},
+    json.dump({"fields": ["unit", "label", "group", "faults", "logic", "proved", "name"],
+               "rows": [[u["u"], u["label"], u["g"], u["n"], u["fam"]["logic"], u["bas"]["proved"], heads.get(u["u"], "")] for u in ulist]},
               open(os.path.join(OUT, "units.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 
     print(f"{len(rows):,} faults in {len(units):,} sections across {sum(1 for x in groups if x['faults'])} groups ({len(groups)} on the map); "

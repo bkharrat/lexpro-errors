@@ -48,12 +48,21 @@ bash scripts/fetch-layers.sh    # ~1.1 GB, every file checked against its git ha
 LEAN_US_LAW=../ext/raw python3 scripts/build_web.py
 ```
 
+Sections carry their official headings, read from the versions Lexifina's build read (U.S. Code release point 119-149, the eCFR at 3 December 2026) and from the names in Lexifina's own files. Both build scripts need `data/headings.json`:
+
+```
+bash scripts/fetch-headings.sh  # ~1.4 GB of sources in ../ext/headings, then builds data/headings.json
+python3 scripts/build_data.py
+LEAN_US_LAW=../ext/raw python3 scripts/build_web.py
+python3 scripts/verify_headings.py ../ext/headings/xml_uscAll@119-149.zip ../ext/headings/ecfr/struct ../ext/headings/PLAW-119-public.zip ../ext/raw
+python3 scripts/spot_check_headings.py 80   # a sample against govinfo's annual editions
+```
+
 ## Next steps
 
 1. Rank the laws that introduced faults, once that tracing is available under an open licence.
-2. Add section headings and CFR part names to the citations view.
+2. Add CFR part names to the citations view.
 3. Add a way for readers to report a finding they think is wrong.
-4. Host it on GitHub Pages.
 
 ## Credits
 

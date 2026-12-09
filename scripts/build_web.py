@@ -18,6 +18,9 @@ Writes site-data/web/:
                           other group it cites or has faults pointing at: citations,
                           sections on each side, the sections named most, and those faults
 
+Each section carries its official heading from data/headings.json (scripts/build_headings.py),
+or "" where its source gives none; two headings when two sections in force share a number.
+
 Every total is checked against Lexifina's data/summary.json; the script stops on
 any mismatch.
 """
@@ -86,8 +89,15 @@ def corpus_files(corp, rules=False):
         files.append(single)
     return files
 
+def load_headings():
+    path = os.path.join(DATA, "headings.json")
+    if not os.path.exists(path):
+        fail("no data/headings.json: run scripts/fetch-headings.sh and scripts/build_headings.py first")
+    return json.load(open(path, encoding="utf-8"))["names"]
+
 def main():
     summary = json.load(open(os.path.join(DATA, "build_summary.json")))
+    heads = load_headings()
 
     # ---- structure ----------------------------------------------------------
     name2id, status = {}, {}
@@ -239,6 +249,7 @@ def main():
             for dd in dirs: os.rmdir(os.path.join(root, dd))
 
     groups_out = []
+    named = collections.Counter()
     for g in sorted(units, key=natkey):
         if g is None:
             continue
@@ -263,20 +274,21 @@ def main():
                                    r.get("amt", ""), r.get("scope", ""), p] for _, _, k, r, p in top]}
             cats = [sum(rr["kinds"][k] for k in CATS[c]) if rr else 0 for c in CATS]
             rows.append([u, (f[1] if f else label_of(u)), nr, *cats, f[3] if f else 0, f[4] if f else 0,
-                         len(deg_out[u]), len(deg_in[u]), len(chunks)])
+                         len(deg_out[u]), len(deg_in[u]), len(chunks), heads.get(u, "")])
+            named[u.split("/")[2]] += bool(heads.get(u))
             if len(cur) >= CHUNK or (i == len(order) - 1 and cur):
                 chunks.append(cur); cur = {}
         # rows carry the chunk their rules sit in, taken from the chunks as written
         where = {u: ci for ci, ch in enumerate(chunks) for u in ch}
         for r in rows:
-            r[-1] = where.get(r[0], -1)
+            r[-2] = where.get(r[0], -1)
         es = [[idx[a], idx[b], n] for (a, b), n in edge.items() if a in idx and b in idx]
         es.sort()
         gdir = os.path.join(OUT, "rules", g)
         os.makedirs(gdir, exist_ok=True)
         for ci, ch in enumerate(chunks):
             json.dump(ch, open(os.path.join(gdir, f"{ci}.json"), "w"), ensure_ascii=False, separators=(",", ":"))
-        json.dump({"fields": ["unit", "label", "rules", *CATS, "faults", "logic", "cites", "cited_by", "chunk"],
+        json.dump({"fields": ["unit", "label", "rules", *CATS, "faults", "logic", "cites", "cited_by", "chunk", "name"],
                    "rows": rows, "edges": es}, open(os.path.join(OUT, "g", f"{g}.json"), "w"), ensure_ascii=False, separators=(",", ":"))
         info.update({"sections": len(in_force.get(g, ())), "rules": sum(gk.values()), "kinds": dict(gk.most_common()),
                      "cats": {c: sum(gk[k] for k in CATS[c]) for c in CATS},
@@ -289,7 +301,7 @@ def main():
     if on_map + sum(off_map.values()) != sum(rule_tot.values()):
         fail(f"rules on the map ({on_map}) and off it ({sum(off_map.values())}) do not add up to {sum(rule_tot.values())}")
     print(f"rules on the map: {on_map:,}; on law not in force, left off the map: {sum(off_map.values())} ({', '.join(sorted(off_map))})")
-    where = write_pairs(edge, gl, fby)
+    where = write_pairs(edge, gl, fby, heads)
     for x in groups_out:
         x["pairs"] = where.get(x["id"])
     json.dump(groups_out, open(os.path.join(OUT, "groups.json"), "w"), ensure_ascii=False, separators=(",", ":"))
@@ -301,22 +313,24 @@ def main():
                "references_within_a_section": self_refs, "references_codes_exact": codes_exact, "references_codes_section": codes_sec,
                "rules": sum(rule_tot.values()), "rules_codes": codes_rules, "rules_on_map": on_map,
                "rules_by_kind": {k: sum(kind_tot[c][k] for c in CORPORA) for k in KINDS},
-               "sections": sum(x["sections"] for x in groups_out)},
+               "sections": sum(x["sections"] for x in groups_out),
+               "sections_on_map": len(mapped), "sections_with_heading": dict(sorted(named.items())),
+               "sections_on_map_by_corpus": dict(sorted(collections.Counter(u.split("/")[2] for u in mapped).items()))},
               open(os.path.join(OUT, "totals.json"), "w"), indent=1)
     print(f"wrote {len(groups_out)} groups, {sum(x['sections'] for x in groups_out):,} sections, {sum(gl.values()):,} references between groups")
 
 PAIR_TOP = 3
 PAIR_PACK = 8   # groups per pairs file; the artifact host caps an artifact at 512 files
-FAULT_FIELDS = ["citation", "family", "kind", "basis", "severity", "explanation", "words", "target_citation",
+FAULT_FIELDS = ["citation", "name", "family", "kind", "basis", "severity", "explanation", "words", "target_citation",
                 "target_unit", "target_group", "official_url", "source", "in_force", "screen_note"]
 
-def write_pairs(edge, gl, fby):
+def write_pairs(edge, gl, fby, heads):
     """pairs/<k>.json, keyed by title a: for each title b that a cites or has faults
     pointing at, how many citations, from how many of a's sections to how many of b's,
     the sections named most on each side, and the faults in a whose target lies in b.
     Titles are packed PAIR_PACK to a file; returns title -> file number."""
     lab = lambda u: fby[u][1] if u in fby else label_of(u)
-    top = lambda c: [[lab(u), n, u] for u, n in sorted(c.items(), key=lambda x: (-x[1], natkey(x[0])))[:PAIR_TOP]]
+    top = lambda c: [[lab(u), n, u, heads.get(u, "")] for u, n in sorted(c.items(), key=lambda x: (-x[1], natkey(x[0])))[:PAIR_TOP]]
     tgt, src = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
     for (a, b), n in edge.items():
         ga, gb = group_of(a), group_of(b)

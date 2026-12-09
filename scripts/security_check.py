@@ -16,6 +16,8 @@ import asyncio, functools, http.server, json, os, shutil, sys, tempfile, threadi
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAY = '''"'><img src=x onerror="window.__pwned=1"><svg onload="window.__pwned=1"></script><script>window.__pwned=1</script>'''
+# headings keep <sub> and <sup>: these try to ride in on them
+PAY += '''<sub><img src=x onerror="window.__pwned=1"></sub><sup onmouseover="window.__pwned=1">x</sup></sub></sup>'''
 KEEP = {"id", "corpus", "family", "kind", "basis", "target_group", "commit", "g"}   # lookups and file names
 ALLOWED = {"www.ecfr.gov", "www.govinfo.gov", "www.federalregister.gov", "constitution.congress.gov", "github.com", "x.com", "www.linkedin.com"}
 state = {"n": 0}
