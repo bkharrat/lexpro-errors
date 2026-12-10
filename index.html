@@ -61,13 +61,14 @@ a{color:inherit}
 </header>
 
 <style>
-.lede{padding:clamp(32px,5vw,64px) max(4vw,16px) 34px}
-.lede h1{font-family:"Libre Caslon Text",serif;font-weight:400;font-size:clamp(30px,4.4vw,50px);line-height:1.08;margin:0;max-width:21ch;text-wrap:balance;letter-spacing:-.015em}
-.lede p{margin:18px 0 0;max-width:46ch;color:var(--mute);font-size:clamp(17px,1.6vw,20px);line-height:1.5;text-wrap:pretty}
+.lede{padding:clamp(32px,5vw,64px) max(4vw,16px) 34px;text-align:center}
+.lede h1{font-family:"Libre Caslon Text",serif;font-weight:400;font-size:clamp(30px,4.4vw,50px);line-height:1.08;margin:0 auto;max-width:21ch;text-wrap:balance;letter-spacing:-.015em}
+.lede p{margin:18px auto 0;max-width:46ch;color:var(--mute);font-size:clamp(17px,1.6vw,20px);line-height:1.5;text-wrap:pretty}
 .lede-t p+p{margin-top:12px}
 .ex{padding:4px max(4vw,16px) 36px}
 .ex h2{font:600 15px/1.3 "Public Sans",system-ui,sans-serif;margin:0 0 4px;color:var(--ink)}
-.exl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 48px}
+/* at most three to a row, so the six examples always fill their rows (3 and 3, 2 by 3, or one column) */
+.exl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(max(min(100%,420px),calc((100% - 96px)/3)),1fr));gap:0 48px}
 .exl li{border-top:1px solid var(--rule);padding:18px 0 20px;display:flex;flex-direction:column}
 .exl .q{font:400 21px/1.42 "Libre Caslon Text",Georgia,serif;margin:0 0 10px;max-width:40ch;text-wrap:pretty;color:var(--ink)}
 .exl .n{margin:0 0 10px;font-size:15px;line-height:1.5;color:var(--mute);max-width:60ch}
