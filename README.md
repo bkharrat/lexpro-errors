@@ -10,7 +10,7 @@ In December 2026, Lexifina encoded all federal law in force (the Constitution, t
 
 This project turns that data into something anyone can explore. It has two views:
 
-- **Where the faults are.** Titles and bodies of law ranked by the faults found in them, filterable by family, shown as a shelf of bound volumes above a table you can open to read each title's faults.
+- **Where the faults are.** Titles and bodies of law ranked by the faults found in them, filterable by family, shown as a shelf of bound volumes above the citation map, where the faults that point from one part to another hang below the line as red arcs.
 - **Citations.** All of federal law laid along one line in reading order, with every citation between its parts drawn as an arc and the faults hanging below, after Chris Harrison and Christoph Römhild's arc diagram of the Bible's cross-references. Click an arc to see it alone: which way the citations run, the sections named most, and the faults between the two parts. Open a title to see its sections the same way, and click a section to read what it requires, forbids, allows or defines (Lexifina's reading of its rules), its faults, and what it cites.
 - **About the data.** The source, what each kind of evidence means, and what is missing.
 

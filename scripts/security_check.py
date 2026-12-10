@@ -58,9 +58,9 @@ def serve(folder):
     return s
 
 # The page keeps its state out of the global scope, so the poisoned copy gets a test hook.
-HOOK = "window.__t={get V(){return V},selectNode,selectArc,openTitle,search};"
+HOOK = "window.__t={get V(){return V},selectNode,selectArc,selectFArc,openTitle,search};"
 DRIVE = """async()=>{
- const wait=ms=>new Promise(r=>setTimeout(r,ms));const {selectNode,selectArc,openTitle,search}=window.__t;const V=new Proxy({},{get:(_,k)=>window.__t.V[k]});
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));const {selectNode,selectArc,selectFArc,openTitle,search}=window.__t;const V=new Proxy({},{get:(_,k)=>window.__t.V[k]});
  document.querySelectorAll('.chip,[data-fam]').forEach(b=>b.click());await wait(200);
  location.hash='index';await wait(400);
  for(const r of [...document.querySelectorAll('.cell:not(.z)')].slice(0,12)){r.click();await wait(250)}
@@ -70,6 +70,8 @@ DRIVE = """async()=>{
  document.querySelector('#insp-body [data-faults]')?.click();await wait(500);location.hash='web';await wait(800);
  for(let i=0;i<V.nodes.length;i+=9){selectNode(i);await wait(40)}
  for(let k=V.arcs.length-1;k>V.arcs.length-25&&k>=0;k--){selectArc(k);await wait(250)}
+ for(let k=V.fa.length-1;k>V.fa.length-25&&k>=0;k--){selectFArc(k);await wait(250);document.querySelector('#insp-body [data-pick]')?.click();await wait(200)}
+ for(let i=0;i<V.nodes.length;i+=13){selectNode(i);await wait(60);document.querySelector('#insp-body [data-pickf]')?.click();await wait(200)}
  const q=document.getElementById('wq');for(const t of ['26 usc 61','tax','<img src=x onerror=window.__pwned=1>','"><script>window.__pwned=1</script>']){q.value=t;await search();await wait(150)}
  for(const g of ['usc-26','cfr-37','pl','const','scotus']){await openTitle(g);await wait(300);
   for(let i=0;i<V.nodes.length;i+=Math.ceil(V.nodes.length/25)){selectNode(i);await wait(120)}
