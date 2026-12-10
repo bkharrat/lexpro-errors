@@ -244,7 +244,7 @@ check(pair_ok, f"pair panels: total, citing sections and cited sections for all 
 check(top_ok, "pair panels: the sections named most, and their counts, on both sides of every pair")
 
 # ---- faults drawn on the chart ----
-ft, fu, fp = collections.Counter(), collections.Counter(), collections.Counter()
+ft, fu, fp, fpp = collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
 rows = 0
 for r in FAULTS:
     rows += 1
@@ -257,6 +257,8 @@ for r in FAULTS:
         tg = title(r["target_id"])
         if g and tg and tg != g and tg in groups:
             fp[(g, tg)] += 1
+            if r["basis"] == "proved":
+                fpp[(g, tg)] += 1
 site_ft = {g["id"]: g["faults"] for g in json.load(open(os.path.join(ROOT, "site-data", "groups.json")))}
 check(all(site_ft.get(g, 0) == ft.get(g, 0) for g in set(site_ft) | set(ft)), f"fault bars under titles: all match faults.csv ({sum(ft.values()):,} of its {rows:,} faults sit in a title on the chart)")
 fb_ok = True; nfb = 0
@@ -269,6 +271,9 @@ for g in sorted(inforce):
             fb_ok = False
 check(fb_ok, f"fault bars under sections: all match faults.csv ({nfb:,} sections with faults)")
 check({k: v["fn"] for k, v in P.items() if v.get("fn")} == dict(fp), f"faults between titles in the pair panels: all {len(fp):,} match faults.csv ({sum(fp.values()):,} faults)")
+# the red arcs below the line and their panels: links.json, with how many of each pair's faults were proved
+site_links = {(a, b): (n, pr) for a, b, n, pr in json.load(open(os.path.join(ROOT, "site-data", "links.json")))}
+check(site_links == {k: (n, fpp.get(k, 0)) for k, n in fp.items()}, f"red arcs between titles (links.json): all {len(fp):,} pairs, their faults and how many were proved ({sum(fpp.values()):,}), match faults.csv")
 
 check(totals.get("references_between_titles") == fate["between two titles (the arcs on the first view)"]
       and totals.get("references_within_titles") == fate["between two sections of one title (the arcs inside a title)"]

@@ -59,9 +59,11 @@ async function drawLedger(){const q=$("lq").value.trim().toLowerCase(),t=bins(),
   html+=`</div>`}
  $("lmatch").textContent=q?(nhit?`${nhit} ${nhit===1?"title matches":"titles match"}.`:"No title matches that. Try a number or a word from its name."):"";
  $("lb").innerHTML=html;
- if(openG&&GBY[openG]){const g=GBY[openG],n=cnt(g);
+ if(openG&&GBY[openG]){const g=GBY[openG],n=cnt(g),fw=famSel?esc(FAM[famSel][0].toLowerCase())+" ":"",
+  // under a family filter, the section and proved counts must be that family's: proved from by_family_basis, sections left out
+  pv=famSel?g.by_family_basis?.[famSel]?.proved??0:g.by_basis.proved;
   const d=document.createElement("div");d.className="detail";d.id="detail";d.setAttribute("role","region");d.setAttribute("aria-label",nameOf(g));
-  d.innerHTML=`<div class="dh"><div><h3>${esc(nameOf(g))}</h3><p>${esc(dot(citeOf(g)))} ${fmt(n)} ${famSel?esc(FAM[famSel][0].toLowerCase())+" ":""}fault${n===1?"":"s"}${g.units?` in ${fmt(g.units)} section${g.units===1?"":"s"}, ${fmt(g.by_basis.proved)} of them proved in Lean`:""}.${rk[g.id]?` Number ${rk[g.id]} of ${Object.keys(rk).length} by faults.`:""}</p></div><button class="dx" aria-label="Close">×</button></div><div id="dbody">${n?"Loading its faults…":"No faults were found here."}</div>`;
+  d.innerHTML=`<div class="dh"><div><h3>${esc(nameOf(g))}</h3><p>${esc(dot(citeOf(g)))} ${fmt(n)} ${fw}fault${n===1?"":"s"}${n&&!famSel&&g.units?` in ${fmt(g.units)} section${g.units===1?"":"s"}`:""}${n?`, ${pv===n?(n===1?"proved":"all proved"):pv?`${fmt(pv)} of them proved`:"none of them proved"} in Lean`:""}.${rk[g.id]?` Number ${rk[g.id]} of ${Object.keys(rk).length} by ${fw}faults.`:""}</p></div><button class="dx" aria-label="Close">×</button></div><div id="dbody">${n?"Loading its faults…":"No faults were found here."}</div>`;
   $("lb").appendChild(d);placeDetail();if(n)fillDetail(g)}}
 /* Put the open title's details on the row after its tile, wherever the grid wraps. */
 function placeDetail(){const d=$("detail"),c=openG&&document.querySelector(`.cell[data-g="${CSS.escape(openG)}"]`);if(!d||!c)return;
