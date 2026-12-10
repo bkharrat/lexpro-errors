@@ -70,14 +70,14 @@ Introducing law: Lexifina's explorer (lexifina.com/watch/us-law-errors) traces f
 
 1. Done: data pipeline and real data in the page. Note: the `cause` column is NOT the amending law; it says why a reference fails.
 2. Done in part: script is in `js/app.js`. Styles stay in `index.html`.
-3. Done: real citations and rules, drawn as arcs, and section headings (see "Section headings" below). Next: CFR part names. Done on the redesign branch: the faults between titles as red arcs below the line.
+3. Done: real citations and rules, drawn as arcs, and section headings (see "Section headings" below). Next: CFR part names. Done: the faults between titles as red arcs below the line.
 4. Laws that broke laws: get Lexifina's permission to reuse their introducing-law tracing (or ask them to add it to the CC0 repo), or derive it ourselves from the U.S. Code's amendment notes and the CFR's source notes. Then add the leaderboard back.
 5. Add a way for readers to report a finding they think is wrong.
 6. Hosting: live at https://faultsinthelaw.org (also www. and https://lexpro-errors.pages.dev; domain registered through Cloudflare Registrar, renews yearly at cost) (Cloudflare Pages project lexpro-errors, account Bkharrat4400@gmail.com), built from this repo's main branch. The Cloudflare GitHub app is installed on this one repository only. `404.html` gives unknown addresses a real 404 (otherwise Pages serves the home page for everything). Build command `bash scripts/cf-build.sh`, output directory `dist`, no framework. `_headers` sets the security headers (keep it in step with the meta CSP in index.html) and `no-cache` on js/ and site-data/ (browsers revalidate, so page, script and data never mix versions; Cloudflare's default had kept app.js for four hours, and an old script with a new page showed no map); cf-build.sh also stamps the script's address in dist/index.html with its hash. Each push to main redeploys.
 
 ## Branches
 
-`redesign` holds the red arcs below the line (with their data fields and checks) and one fix: under a family filter, an open title's line on the Every title page used to give the section and proved counts of all its faults. Bilal asked that it stay off the live site until he decides; it is not merged into main and not pushed (Cloudflare deploys main, and would build a public preview of any pushed branch). `redesign-full` keeps four more changes he chose not to use on 10 Dec 2026, one commit each: a "Most for their size" ranking, solid and hatched for proved and not, the examples as a corrected proof with margin notes, and a line above the map naming the heaviest pair.
+The red arcs below the line (with their data fields and checks) and one fix (under a family filter, an open title's line on the Every title page used to give the section and proved counts of all its faults) were made on `redesign` and merged into main on 10 Dec 2026. `redesign-full` keeps four more changes he chose not to use on 10 Dec 2026, one commit each: a "Most for their size" ranking, solid and hatched for proved and not, the examples as a corrected proof with margin notes, and a line above the map naming the heaviest pair.
 
 ## Working with Bilal
 
