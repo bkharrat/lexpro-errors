@@ -11,7 +11,7 @@ Input (from scripts/fetch-data.sh, pinned to one lean-us-law commit):
 Output (committed, served by the site):
   site-data/summary.json     totals, counts by family/kind/basis, source commit
   site-data/groups.json      one entry per title or body of law, with counts
-  site-data/links.json       faulty references between groups, counted
+  site-data/links.json       faulty references between groups, counted, with how many were proved
   site-data/units.json       every section (or document) with a fault, for search
   site-data/faults/<g>.json  every fault in group g
 
@@ -172,6 +172,7 @@ def main():
     per_group = collections.defaultdict(list)
     units = {}
     links = collections.Counter()
+    links_proved = collections.Counter()
     for r in rows:
         g = group_of(r["provision_id"])
         u, lab = unit_of(r["provision_id"])
@@ -188,6 +189,8 @@ def main():
                 unit_label[tu] = tlab or doc_label(r["target_citation"])
             if tg and tg != g:
                 links[(g, tg)] += 1
+                if r["basis"] == "proved":
+                    links_proved[(g, tg)] += 1
         rec = units.setdefault(u, {"u": u, "label": unit_label[u], "g": g, "n": 0, "fam": collections.Counter(), "bas": collections.Counter()})
         rec["n"] += 1
         rec["fam"][r["family"]] += 1
@@ -208,12 +211,15 @@ def main():
         fc = collections.Counter(r["family"] for r, *_ in items)
         bc = collections.Counter(r["basis"] for r, *_ in items)
         kc = collections.Counter(r["kind"] for r, *_ in items)
+        fbc = collections.Counter((r["family"], r["basis"]) for r, *_ in items)
         info.update({
             "faults": len(items),
             "units": len({u for _, u, _, _ in items}),
             "by_family": {k: fc.get(k, 0) for k in FAMILIES},
             "by_basis": {k: bc.get(k, 0) for k in BASES},
             "by_kind": dict(kc.most_common()),
+            # each family's faults by how they were found, so a filtered view can show it too
+            "by_family_basis": {f: {b: fbc.get((f, b), 0) for b in BASES} for f in FAMILIES},
         })
         groups.append(info)
         out = []
@@ -232,7 +238,8 @@ def main():
     for g in sorted({b for (_, b) in links} - have):
         info = group_info(g)
         info.update({"faults": 0, "units": 0, "by_family": {k: 0 for k in FAMILIES},
-                     "by_basis": {k: 0 for k in BASES}, "by_kind": {}})
+                     "by_basis": {k: 0 for k in BASES}, "by_kind": {},
+                     "by_family_basis": {f: {b: 0 for b in BASES} for f in FAMILIES}})
         groups.append(info)
 
     order = {"usc": 0, "cfr": 1, "pl": 2, "pres": 3, "fr": 4, "scotus": 5, "const": 6}
@@ -246,6 +253,17 @@ def main():
             fail(f"group totals for {k} do not add up")
     if sum(u["n"] for u in units.values()) != len(rows):
         fail("unit totals do not add up")
+    for x in groups:
+        fb = x["by_family_basis"]
+        if any(sum(fb[f].values()) != x["by_family"][f] for f in FAMILIES) or \
+           any(sum(fb[f][b] for f in FAMILIES) != x["by_basis"][b] for b in BASES):
+            fail(f"{x['id']}: family-by-basis counts do not add up")
+    for f in FAMILIES:
+        for b in BASES:
+            if sum(x["by_family_basis"][f][b] for x in groups) != sum(t for (ff, _, bb), t in want.items() if ff == f and bb == b):
+                fail(f"family-by-basis total for {f}/{b} differs from results/summary.json")
+    if any(links_proved[k] > n for k, n in links.items()) or set(links_proved) - set(links):
+        fail("proved faults between groups exceed the faults between them")
 
     kinds = collections.OrderedDict()
     for x in official["rows"]:
@@ -275,7 +293,8 @@ def main():
     }
     json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
     json.dump(groups, open(os.path.join(OUT, "groups.json"), "w"), separators=(",", ":"))
-    json.dump([[a, b, n] for (a, b), n in sorted(links.items())], open(os.path.join(OUT, "links.json"), "w"), separators=(",", ":"))
+    # [group with the faults, group they point at, faults, of them proved in Lean]
+    json.dump([[a, b, n, links_proved[(a, b)]] for (a, b), n in sorted(links.items())], open(os.path.join(OUT, "links.json"), "w"), separators=(",", ":"))
     ulist = sorted(units.values(), key=lambda u: (u["g"], u["u"]))
     json.dump({"fields": ["unit", "label", "group", "faults", "logic", "proved", "name"],
                "rows": [[u["u"], u["label"], u["g"], u["n"], u["fam"]["logic"], u["bas"]["proved"], heads.get(u["u"], "")] for u in ulist]},

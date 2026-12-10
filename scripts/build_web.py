@@ -345,8 +345,8 @@ def write_pairs(edge, gl, fby, heads):
             f = dict(zip(d["fields"], r))
             if f["target_group"] and f["target_group"] != ga:
                 pf[(ga, f["target_group"])].append(f)
-    links = {(a, b): n for a, b, n in json.load(open(os.path.join(ROOT, "site-data", "links.json")))}
-    if {k: len(v) for k, v in pf.items()} != links:
+    links = {(a, b): (n, pr) for a, b, n, pr in json.load(open(os.path.join(ROOT, "site-data", "links.json")))}
+    if {k: (len(v), sum(f["basis"] == "proved" for f in v)) for k, v in pf.items()} != links:
         fail("faults between titles disagree with site-data/links.json")
     pdir = os.path.join(OUT, "pairs")
     os.makedirs(pdir, exist_ok=True)
