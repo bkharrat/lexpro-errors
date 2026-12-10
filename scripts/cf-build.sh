@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf dist && mkdir dist
-cp -R index.html 404.html _headers favicon.svg favicon.ico apple-touch-icon.png js fonts site-data dist/
+cp -R index.html 404.html _headers favicon.svg favicon.ico apple-touch-icon.png og.jpg js fonts site-data dist/
 # the script's address carries its own hash, so no browser can run an old script with a new page
 h=$(sha256sum js/app.js | cut -c1-12)
 grep -q 'src="js/app.js"' dist/index.html

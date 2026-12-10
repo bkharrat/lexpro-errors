@@ -22,3 +22,7 @@
 
 /site-data/*
   Cache-Control: no-cache
+
+# The link-preview picture: other sites' previews may show it straight from here.
+/og.jpg
+  ! Cross-Origin-Resource-Policy
