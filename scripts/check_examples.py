@@ -5,7 +5,8 @@
 For each example in index.html (<ul class="exl">): the fault it names is in data/faults.csv and sits on the section it
 links to (or, for a law held unconstitutional, on that law: PASPA is 28 U.S.C. 3701-3704); the words it quotes, with the
 proofreader's marks taken out, appear word for word in that section of the official text the build read (the U.S. Code
-at release point 119-149, the eCFR at 2026-12-03); and its links go only to the official publishers. Exits 1 on any
+at release point 119-149, the eCFR at 2026-12-03); its links go only to the official publishers; and the family, kind
+and basis it is labelled with (data-fam, data-kind, data-basis) are the ones faults.csv gives. Exits 1 on any
 failure. Run it after changing an example.
 """
 import csv, html, os, re, sys, zipfile
@@ -28,7 +29,8 @@ class Ex(HTMLParser):
     def handle_starttag(self, tag, a):
         a = dict(a)
         if tag == "li" and "data-fault" in a:
-            self.cur = {"fault": a["data-fault"], "unit": a["data-unit"], "g": a["data-g"], "q": "", "links": []}
+            self.cur = {"fault": a["data-fault"], "unit": a["data-unit"], "g": a["data-g"], "q": "", "links": [],
+                        "cls": (a.get("data-fam"), a.get("data-kind"), a.get("data-basis"))}
             self.items.append(self.cur)
         if self.cur is None:
             return
@@ -87,10 +89,13 @@ for e in p.items:
     ok_fault = bool(f) and (fu == e["unit"] or (fu, e["unit"]) in SAME_LAW)
     ok_quote = bool(q) and q in text
     ok_links = all(re.match(r"https://([^/?#]+)", u) and re.match(r"https://([^/?#]+)", u).group(1) in HOSTS for u in e["links"])
-    good = ok_fault and ok_quote and ok_links
+    # the label the page puts above it: family, kind and how it was found, as faults.csv has them
+    ok_cls = bool(f) and e["cls"] == (f["family"], f["kind"], f["basis"])
+    good = ok_fault and ok_quote and ok_links and ok_cls
     bad += not good
     print(("ok    " if good else "FAIL  ") + f"{e['unit']}: fault {e['fault']} {'on it' if ok_fault else 'NOT on it'}; "
-          f"quote {'in' if ok_quote else 'NOT in'} the official text; links {'official' if ok_links else 'NOT official'}")
+          f"quote {'in' if ok_quote else 'NOT in'} the official text; links {'official' if ok_links else 'NOT official'}; "
+          f"labelled {'/'.join(map(str, e['cls']))}{'' if ok_cls else ' but faults.csv says ' + ('/'.join((f['family'], f['kind'], f['basis'])) if f else 'nothing')}")
     if not ok_quote:
         print("        quote:", q)
 print(f"{len(p.items)} examples checked")

@@ -10,7 +10,7 @@ const LINK_HOSTS=["www.ecfr.gov","www.govinfo.gov","www.federalregister.gov","co
 const safeUrl=u=>{try{const x=new URL(u);return x.protocol==="https:"&&LINK_HOSTS.includes(x.hostname)&&!x.username&&!x.password?u:""}catch(e){return""}};
 
 /* Plain names for Lexifina's kinds and families (from lean-us-law's README). */
-const FAM={reference:["Reference","Does the citation lead where it should?"],numbering:["Numbering","Is the law's own numbering sound?"],wording:["Wording","Are the words as meant? A slip whose meaning is still clear."],logic:["Logic","Read as meant, does the law work?"],outdated:["Outdated","Has the law been overtaken?"]};
+const FAM={reference:["Reference","The citation doesn't lead where it should."],numbering:["Numbering","The law's own numbering is broken."],wording:["Wording","The words aren't the ones meant, though the meaning is still clear."],logic:["Logic","Read as it was meant, the law still doesn't work."],outdated:["Outdated","The law has been overtaken since it was written."]};
 const FAMS=["reference","numbering","wording","logic","outdated"];
 const KIND={danglingRef:"Cites something that does not exist",refToInactive:"Cites law that is repealed, reserved or moved",wrongReference:"Cites something that cannot be the one meant",duplicateDesignation:"Two subdivisions with one designation",designationGap:"A skipped designation",wrongWord:"Wrong word or word form",missingWord:"Missing word",extraWord:"Extra or repeated word",punctuation:"Punctuation, capitals or parentheses",figureSlip:"A figure that disagrees with itself",contradiction:"Two rules that cannot both be followed",gap:"A case none of the rule's branches reaches",impossibleRule:"A rule that can never apply or never be met",circular:"A definition that depends on itself",conflictingDefinition:"One term with two meanings that both apply",invertedRule:"Words that say the opposite of what is meant",expired:"A deadline long passed, worded as live",staleName:"Names an office, agency or Act that no longer exists",heldUnconstitutional:"Held unconstitutional, still in the Code as it stood"};
 const BASIS={proved:["Proved in Lean","A theorem checked by Lean's kernel from the official structure."],mechanical:["Found by a mechanical check","A check of the structure, the official compiler's own note or an official table; not proved."],reading:["Found in reading","Found in a reading of the words and kept only when a second reading confirmed it; never proved."]};
@@ -27,7 +27,17 @@ const corp=g=>g.corpus==="usc"?"usc":g.corpus==="cfr"?"cfr":"other";
 const cnt=g=>famSel?g.by_family[famSel]:g.faults;
 
 /* ---------- where the faults are ---------- */
-function drawFams(){const h=[["","All faults",S.faults],...FAMS.map(f=>[f,FAM[f][0],S.by_family[f]])].map(([k,l,n])=>`<button aria-pressed="${famSel===k}" data-f="${k}">${esc(l)} <span style="opacity:.75">${fmt(n)}</span></button>`).join("");$("fams").innerHTML=h;$("fams2").innerHTML=h}
+/* What a family of faults means, from the summary: its statement, its kinds (the top few, or all) with counts, and how its faults were found. */
+const lc=s=>s.charAt(0).toLowerCase()+s.slice(1);
+const FOUND={proved:["were proved in Lean","was proved in Lean"],mechanical:["were found by a mechanical check","was found by a mechanical check"],reading:["were found in reading","was found in reading"]};
+function famText(f,top){const ks=Object.entries(S.by_kind||{}).filter(([,v])=>v.family===f).sort((a,b)=>b[1].faults-a[1].faults),n=S.by_family[f],b={};
+ for(const[,v]of ks)for(const[k,m]of Object.entries(v.by_basis||{}))b[k]=(b[k]||0)+m;
+ const kl=ks.slice(0,top||ks.length).map(([k,v])=>`${lc(KIND[k]||k)} (${fmt(v.faults)})`).join("; ");
+ const bs=Object.keys(FOUND).filter(k=>b[k]).sort((x,y)=>b[y]-b[x]),said=bs.map(k=>`${fmt(b[k])} ${FOUND[k][b[k]===1?1:0]}`);
+ const found=bs.length===1?`All ${fmt(n)} ${FOUND[bs[0]][0]}.`:`Of the ${fmt(n)}, ${said.slice(0,-1).join(", ")}${said.length>2?",":""} and ${said[said.length-1]}.`;
+ return`${FAM[f][1]} ${top&&top<ks.length?"The most common kinds":"Its kinds"}: ${kl}. ${found}`}
+function drawFams(){const h=[["","All faults",S.faults],...FAMS.map(f=>[f,FAM[f][0],S.by_family[f]])].map(([k,l,n])=>`<button aria-pressed="${famSel===k}" data-f="${k}">${esc(l)} <span style="opacity:.75">${fmt(n)}</span></button>`).join("");$("fams").innerHTML=h;$("fams2").innerHTML=h;
+ for(const id of["famnote","famnote2"]){const p=$(id);p.hidden=!famSel;p.innerHTML=famSel?`<b>${esc(FAM[famSel][0])} faults.</b> ${esc(famText(famSel,3))}`:""}}
 function ranked(){return [...GROUPS].filter(g=>cnt(g)>0).sort((a,b)=>cnt(b)-cnt(a)||a.label.localeCompare(b.label))}
 const isCodeG=g=>g.corpus==="usc"||g.corpus==="cfr";
 const nameOf=g=>isCodeG(g)?g.name:g.label;
@@ -80,7 +90,12 @@ async function fillDetail(g){const el=$("dbody");if(!el)return;
  <ul class="flist">${pick.map(f=>`<li><span class="kind ${f.family==="logic"?"logic":""}">${esc(KIND[f.kind]||f.kind)}. ${esc(BASIS[f.basis][0])}</span><span class="cite">${esc(f.citation)}</span>${hd(f.name)?` <span class="fhn">(${rich(hd(f.name))})</span>`:""}: ${esc(f.explanation)}${safeUrl(f.official_url)?` <a href="${esc(f.official_url)}">Official text</a>`:""}</li>`).join("")}</ul>
  <button class="go" data-web="${esc(g.id)}">Show its citations</button>`}
 function toggle(id,fromShelf){openG=openG===id?null:id;drawShelf();drawLedger();const d=$("detail");if(openG&&d){const c=document.querySelector(`.cell[data-g="${CSS.escape(id)}"]`);(fromShelf?c:d).scrollIntoView({block:fromShelf?"start":"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}}
-document.querySelector(".exl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const li=b.closest("li");showOnMap(null,{u:li.dataset.map||li.dataset.unit,g:li.dataset.g})});
+/* Above each example: its family (a button that turns on that filter), its kind and how it was found, from the li's data (checked against faults.csv by check_examples.py). */
+for(const li of document.querySelectorAll(".exl li")){const f=li.dataset.fam,k=li.dataset.kind,b=li.dataset.basis;if(!FAM[f])continue;
+ const p=document.createElement("p");p.className="ft";p.innerHTML=`<button class="famtag${f==="logic"?" logic":""}" data-f="${esc(f)}" aria-label="${esc(FAM[f][0])} fault: show only ${esc(FAM[f][0].toLowerCase())} faults below">${esc(FAM[f][0])} fault</button>: ${esc(lc(KIND[k]||k))}. ${esc(BASIS[b]?.[0]||"")}.`;li.prepend(p)}
+document.querySelector(".exl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.classList.contains("famtag")){famSel=b.dataset.f;drawFams();drawShelf();drawLedger();$("fams").scrollIntoView({behavior:still.matches?"auto":"smooth",block:"center"});return}
+ const li=b.closest("li");showOnMap(null,{u:li.dataset.map||li.dataset.unit,g:li.dataset.g})});
 for(const id of["fams","fams2"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;famSel=b.dataset.f;drawFams();drawShelf();drawLedger()});
 $("shelf").addEventListener("click",e=>{const b=e.target.closest(".book");if(b)showOnMap(b.dataset.g)});
 $("lb").addEventListener("click",e=>{const w=e.target.closest("[data-web]");if(w){showOnMap(w.dataset.web);return}if(e.target.closest("a"))return;if(e.target.closest(".dx")){const id=openG;toggle(id);const c=document.querySelector(`.cell[data-g="${CSS.escape(id)}"]`);if(c)c.focus();return}const r=e.target.closest(".cell");if(r)toggle(r.dataset.g)});
@@ -387,7 +402,7 @@ function drawAbout(){const s=S.source,LN=LINKS.reduce((m,[,,n,pr])=>({n:m.n+n,pr
  {const on=TOT.sections_on_map_by_corpus||{},hn=TOT.sections_with_heading||{},none=c=>(on[c]||0)-(hn[c]||0),all=Object.values(on).reduce((a,b)=>a+b,0),named=Object.values(hn).reduce((a,b)=>a+b,0);
   $("about-names").textContent=`A section's name is its official heading. Those of the U.S. Code come from the Office of the Law Revision Counsel's release point 119-149, and those of the Code of Federal Regulations from the eCFR as it stood on December 3, 2026: the versions Lexifina's build read. Statutes outside the Code, presidential documents, agency guidance and Supreme Court cases carry the names Lexifina's files give them; where those files cut a name at 120 characters, the rest is taken from the same source, the Code's notes, the public law or the Federal Register. ${fmt(named)} of the ${fmt(all)} sections and documents on the map have a name. The Constitution's ${fmt(on.const||0)} provisions are known by their citations, ${fmt(none("pl"))} statute sections and ${fmt(none("scotus"))} Supreme Court holdings have no name in Lexifina's files, and ${fmt(none("cfr"))} regulation sections and appendices have no heading beyond their number or designation. Footnote marks are left out. Where Congress gave two sections in force the same number, both headings are shown.`}
  $("about-basis").innerHTML=["proved","mechanical","reading"].map(b=>`<tr><td class="cite n">${fmt(S.by_basis[b])}</td><td><strong>${esc(BASIS[b][0])}.</strong> ${esc(BASIS[b][1])}</td></tr>`).join("");
- $("about-fam").innerHTML=FAMS.map(f=>`<tr><td class="cite n">${fmt(S.by_family[f])}</td><td><strong>${esc(FAM[f][0])}.</strong> ${esc(FAM[f][1])}</td></tr>`).join("")}
+ $("about-fam").innerHTML=FAMS.map(f=>`<tr><td class="cite n">${fmt(S.by_family[f])}</td><td><strong>${esc(FAM[f][0])}.</strong> ${esc(famText(f,0))}</td></tr>`).join("")}
 
 /* ---------- start ---------- */
 function route(){const h=location.hash.slice(1),v=h==="index"||h==="about"?h:"titles";

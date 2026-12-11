@@ -82,6 +82,15 @@ a{color:inherit}
 .ins span{position:absolute;left:.23em;bottom:.8em;transform:translateX(-50%);font:italic 400 17px/1 "Libre Caslon Text",Georgia,serif;color:var(--red);white-space:nowrap}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .fams{display:flex;gap:6px;flex-wrap:wrap;padding:0 max(4vw,16px) 18px}
+/* what the chosen kind of fault means, under the filter */
+.famnote{margin:-6px max(4vw,16px) 20px;max-width:76ch;font-size:15.5px;line-height:1.55;color:var(--mute)}
+.famnote b{color:var(--ink);font-weight:600}
+.ledger .famnote{margin:-6px 0 20px}
+/* above each example: its family, its kind and how it was found */
+.exl .ft{margin:0 0 8px;font-size:14px;line-height:1.45;color:var(--mute)}
+.famtag{font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.famtag.logic{color:var(--red)}
+.famtag:hover{text-decoration-style:solid}
 .fams button{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--rule);background:var(--page);cursor:pointer;font-size:15px}
 .fams button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#f3e7c4}
 .shelf{background:var(--green);padding:26px max(4vw,16px) 34px}
@@ -111,32 +120,32 @@ a{color:inherit}
   <section class="ex" aria-labelledby="ex-h">
     <h2 id="ex-h">A few of them</h2>
     <ul class="exl">
-      <li data-fault="b2e6f7521a97" data-unit="/us/cfr/t40/s421.44" data-g="cfr-40">
+      <li data-fault="b2e6f7521a97" data-fam="logic" data-kind="invertedRule" data-basis="reading" data-unit="/us/cfr/t40/s421.44" data-g="cfr-40">
         <p class="q">“There shall be<span class="ins" aria-hidden="true"><span>no</span></span><span class="vh"> [missing word: no]</span> discharge of process wastewater pollutants into navigable waters.”</p>
         <p class="n"><span class="cite">40 CFR 421.44</span>, EPA's standard for new copper smelters. It's missing a “no,” so it calls for the pollution it was written to ban.</p>
         <p class="go2"><a href="https://www.ecfr.gov/current/title-40/section-421.44">Official text</a><button class="linkish" type="button">Find it on the map</button></p>
       </li>
-      <li data-fault="588f5ad24609" data-unit="/us/cfr/t32/s525.1" data-g="cfr-32">
+      <li data-fault="588f5ad24609" data-fam="logic" data-kind="impossibleRule" data-basis="reading" data-unit="/us/cfr/t32/s525.1" data-g="cfr-32">
         <p class="q">“Aliens. Persons who are neither citizens of, nor nationals of, <span class="bad">nor aliens to</span> the United States of America.”</p>
         <p class="n"><span class="cite">32 CFR 525.1(c)</span>, the Army's rules for entering Kwajalein Missile Range. By this definition, an alien is someone who isn't an alien.</p>
         <p class="go2"><a href="https://www.ecfr.gov/current/title-32/section-525.1#p-525.1(c)">Official text</a><button class="linkish" type="button">Find it on the map</button></p>
       </li>
-      <li data-fault="222bc143ccce" data-unit="/us/cfr/t9/s93.201" data-g="cfr-9">
+      <li data-fault="222bc143ccce" data-fam="logic" data-kind="contradiction" data-basis="reading" data-unit="/us/cfr/t9/s93.201" data-g="cfr-9">
         <p class="q">“The provisions in this part relating to poultry <span class="bad">shall not be applicable to performing or theatrical poultry</span>.”</p>
         <p class="n"><span class="cite">9 CFR 93.201(d)</span>, USDA's import rules for birds. The paragraph just above it makes performing poultry coming back from bird flu regions enter through one of three ports and spend at least 30 days in quarantine. This one says the poultry rules don't apply to them at all.</p>
         <p class="go2"><a href="https://www.ecfr.gov/current/title-9/section-93.201#p-93.201(d)">Official text</a><button class="linkish" type="button">Find it on the map</button></p>
       </li>
-      <li data-fault="f14046b60a55" data-unit="/us/cfr/t42/s402.105" data-g="cfr-42">
+      <li data-fault="f14046b60a55" data-fam="logic" data-kind="contradiction" data-basis="reading" data-unit="/us/cfr/t42/s402.105" data-g="cfr-42">
         <p class="q">“(h) <span class="bad">$100,000</span>. CMS or OIG may impose a penalty of not more than <span class="bad">$10,000</span>”</p>
         <p class="n"><span class="cite">42 CFR 402.105(h)</span>, the fine when a drug or device maker knowingly fails to report its payments to doctors. The heading says $100,000 and the rule says $10,000. The law Congress passed sets $10,000 as the least and $100,000 as the most, so the rule made the floor the ceiling.</p>
         <p class="go2"><a href="https://www.ecfr.gov/current/title-42/section-402.105#p-402.105(h)">Official text</a><button class="linkish" type="button">Find it on the map</button></p>
       </li>
-      <li data-fault="9bdb7ccba1f2" data-unit="/us/cfr/t21/s520.596" data-g="cfr-21">
+      <li data-fault="9bdb7ccba1f2" data-fam="logic" data-kind="impossibleRule" data-basis="reading" data-unit="/us/cfr/t21/s520.596" data-g="cfr-21">
         <p class="q">“Each milligram of powder contains <span class="bad">2.27 milligrams</span> (mg) dichlorvos.”</p>
         <p class="n"><span class="cite">21 CFR 520.596(a)</span>, an FDA rule for a drug given to animals. A milligram of powder can't hold 2.27 milligrams of anything. The line above it has it right: 2.27 grams in each 2-ounce packet.</p>
         <p class="go2"><a href="https://www.ecfr.gov/current/title-21/section-520.596#p-520.596(a)">Official text</a><button class="linkish" type="button">Find it on the map</button></p>
       </li>
-      <li data-fault="31993d37c6b2" data-unit="/us/usc/t28/s3702" data-map="/us/usc/t28/s3701" data-g="usc-28">
+      <li data-fault="31993d37c6b2" data-fam="outdated" data-kind="heldUnconstitutional" data-basis="mechanical" data-unit="/us/usc/t28/s3702" data-map="/us/usc/t28/s3701" data-g="usc-28">
         <p class="q"><span class="bad">§ 3702. Unlawful sports gambling</span></p>
         <p class="n"><span class="cite">28 U.S.C. 3702</span>, the federal ban on sports betting. The Supreme Court struck it down in 2018, in Murphy v. NCAA. It's still in the U.S. Code, unchanged since 1992.</p>
         <p class="go2"><a href="https://www.govinfo.gov/link/uscode/28/3702?type=usc&amp;year=mostrecent&amp;link-type=html">Official text</a><button class="linkish" type="button">Find it on the map</button></p>
@@ -144,6 +153,7 @@ a{color:inherit}
     </ul>
   </section>
   <div class="fams" role="group" aria-label="Kind of fault" id="fams"></div>
+  <p class="famnote" id="famnote" aria-live="polite" hidden></p>
   <section class="shelf" aria-label="Titles of law ranked by faults found">
     <div class="note" id="shelf-note"></div>
     <div class="stack" id="shelf"></div>
@@ -332,6 +342,7 @@ a{color:inherit}
     <h1>Every title</h1>
     <p class="intro">Every title of federal law, in numerical order. Darker means more faults. Pick one to see what kinds of faults it has and to read some of them.</p>
     <div class="fams" role="group" aria-label="Kind of fault" id="fams2"></div>
+    <p class="famnote" id="famnote2" aria-live="polite" hidden></p>
     <div class="tools">
       <input id="lq" type="search" placeholder="Find a title, e.g. Internal Revenue or 42" aria-label="Find a title" autocomplete="off">
       <div class="legend" id="legend"></div>
